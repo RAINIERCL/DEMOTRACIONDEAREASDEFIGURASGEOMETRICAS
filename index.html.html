@@ -1,0 +1,2607 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GeoDemo Pro — Laboratorio de Áreas</title>
+  <style>
+    :root {
+      --bg: #eef2f6;
+      --surface: #ffffff;
+      --surface-alt: #f8fafc;
+      --text: #0f172a;
+      --text-muted: #475569;
+      --border: #cbd5e1;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --accent: #facc15;
+      --accent-dark: #ca8a04;
+      --danger: #dc2626;
+      --success: #16a34a;
+      --canvas-bg: #f8fafc;
+      --grid-line: #475569;
+      --card-header-bg: linear-gradient(180deg, #f8fafc, #f1f5f9);
+      --shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.08), 0 8px 10px -6px rgba(15, 23, 42, 0.04);
+      --radius: 14px;
+    }
+
+    body.dark-mode {
+      --bg: #0b1120;
+      --surface: #1e293b;
+      --surface-alt: #172033;
+      --text: #f8fafc;
+      --text-muted: #cbd5e1;
+      --border: #334155;
+      --primary: #3b82f6;
+      --primary-hover: #60a5fa;
+      --canvas-bg: #0f172a;
+      --grid-line: #94a3b8;
+      --card-header-bg: linear-gradient(180deg, #1e293b, #172033);
+      --shadow: 0 12px 30px -6px rgba(0, 0, 0, 0.45);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      font-family: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      overflow-x: hidden;
+      transition: background 0.2s ease, color 0.2s ease;
+    }
+
+    /* Barra superior fija */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 800;
+      background: linear-gradient(90deg, #0f172a, #1e293b);
+      color: #f8fafc;
+      padding: 10px 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      border-bottom: 2px solid #334155;
+      box-shadow: 0 4px 16px rgba(15, 23, 42, 0.25);
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 800;
+      font-size: 1.05rem;
+      letter-spacing: -0.02em;
+    }
+    .brand-badge {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #2563eb, #38bdf8);
+      display: grid;
+      place-items: center;
+      font-size: 1.15rem;
+      box-shadow: 0 4px 10px rgba(37, 99, 235, 0.45);
+    }
+    .brand small {
+      display: block;
+      font-size: 0.72rem;
+      font-weight: 500;
+      color: #94a3b8;
+    }
+    .nav-tabs {
+      display: flex;
+      gap: 6px;
+      background: rgba(255, 255, 255, 0.08);
+      padding: 4px;
+      border-radius: 10px;
+    }
+    .tab-btn {
+      border: none;
+      background: transparent;
+      color: #cbd5e1;
+      font-weight: 700;
+      font-size: 0.9rem;
+      padding: 7px 14px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .tab-btn:hover { color: #fff; background: rgba(255, 255, 255, 0.08); }
+    .tab-btn.active {
+      background: #2563eb;
+      color: #ffffff;
+      box-shadow: 0 2px 8px rgba(37, 99, 235, 0.45);
+    }
+
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .btn-top {
+      border: 1px solid #475569;
+      background: #1e293b;
+      color: #f8fafc;
+      font-weight: 600;
+      font-size: 0.85rem;
+      padding: 7px 12px;
+      border-radius: 9px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.15s ease;
+    }
+    .btn-top:hover { background: #334155; }
+    .btn-top.active { background: #2563eb; border-color: #60a5fa; }
+
+    .btn-plumones {
+      display: none;
+      border: 2px solid #facc15;
+      background: rgba(250, 204, 21, 0.18);
+      color: #fef08a;
+      font-weight: 800;
+      box-shadow: 0 0 0 2px rgba(250, 204, 21, 0.28), 0 0 14px rgba(250, 204, 21, 0.35);
+    }
+    .btn-plumones:hover { background: rgba(250, 204, 21, 0.3); color: #fff; }
+    body.projector-mode .btn-plumones { display: inline-flex; }
+
+    /* Contenedor principal y capa de tinta */
+    #document-stage {
+      position: relative;
+      min-height: calc(100vh - 64px);
+    }
+    #ink-layer {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 700;
+      pointer-events: none;
+      touch-action: none;
+    }
+    #ink-layer.drawing { pointer-events: auto; cursor: crosshair; }
+
+    .app-shell {
+      max-width: 1480px;
+      margin: 0 auto;
+      padding: 10px 12px 48px;
+    }
+
+    /* Selector de figuras */
+    .fig-selector {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(125px, 1fr));
+      gap: 7px;
+      margin-bottom: 10px;
+    }
+    .fig-pill {
+      border: 1.5px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      border-radius: 10px;
+      padding: 7px 10px;
+      cursor: pointer;
+      text-align: left;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-weight: 800;
+      font-size: 0.88rem;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04);
+      transition: all 0.15s ease;
+    }
+    .fig-pill:hover { border-color: var(--primary); transform: translateY(-1px); }
+    .fig-pill.active {
+      background: linear-gradient(135deg, #2563eb, #1d4ed8);
+      color: #fff;
+      border-color: #1d4ed8;
+      box-shadow: 0 6px 14px rgba(37, 99, 235, 0.3);
+    }
+    .fig-pill .ico { font-size: 1.2rem; }
+
+    /* Tarjetas */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+    .card-header {
+      background: var(--card-header-bg);
+      border-bottom: 1px solid var(--border);
+      padding: 8px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .card-title { font-weight: 900; font-size: 1.08rem; color: var(--text); }
+    .card-body { padding: 10px 12px; }
+
+    /* Grid del laboratorio */
+    .demo-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 310px;
+      gap: 10px;
+      align-items: stretch;
+    }
+    @media (max-width: 980px) {
+      .demo-grid { grid-template-columns: 1fr; }
+    }
+
+    /* Zona de cuadrícula + herramientas horizontales (estilo GeoGebra) */
+    .lab-workspace {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      align-items: stretch;
+    }
+
+    .lab-toolbar {
+      display: flex;
+      flex-direction: row;
+      flex-wrap: nowrap;
+      gap: 6px;
+      background: #0f172a;
+      padding: 7px 8px;
+      border-radius: 12px;
+      min-width: 0;
+      max-height: none;
+      overflow-x: auto;
+      overflow-y: hidden;
+      overscroll-behavior: contain;
+      scrollbar-width: auto;
+      scrollbar-color: #facc15 #1e293b;
+      box-shadow: inset 0 0 0 1px #334155, 0 6px 16px rgba(15, 23, 42, 0.22);
+    }
+    .lab-toolbar::-webkit-scrollbar {
+      height: 10px;
+    }
+    .lab-toolbar::-webkit-scrollbar-track {
+      background: #1e293b;
+      border-radius: 10px;
+    }
+    .lab-toolbar::-webkit-scrollbar-thumb {
+      background: #facc15;
+      border-radius: 10px;
+      border: 2px solid #1e293b;
+    }
+    .lab-toolbar::-webkit-scrollbar-thumb:hover {
+      background: #fde047;
+    }
+    .lab-tool-btn {
+      flex: 0 0 auto;
+      border: 1.5px solid #334155;
+      background: #1e293b;
+      color: #e2e8f0;
+      border-radius: 9px;
+      padding: 7px 10px;
+      cursor: pointer;
+      display: inline-flex;
+      flex-direction: row;
+      align-items: center;
+      gap: 5px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      white-space: nowrap;
+      transition: all 0.15s ease;
+    }
+    .lab-tool-btn:hover { background: #334155; color: #fff; }
+    .lab-tool-btn.active {
+      background: #2563eb;
+      border-color: #93c5fd;
+      color: #fff;
+      box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.35);
+    }
+    .lab-tool-btn.danger:hover { background: #991b1b; border-color: #f87171; }
+    .lab-tool-btn:disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
+      filter: grayscale(1);
+    }
+    .lab-tool-btn:disabled:hover { background: #1e293b; color: #e2e8f0; }
+    .lab-tool-btn .ico { font-size: 1.25rem; line-height: 1; }
+
+    .lab-canvas-box {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .lab-canvas-box #geo-svg {
+      width: 100%;
+      height: 500px;
+      background: var(--canvas-bg);
+      border: 2px solid var(--border);
+      border-radius: 12px;
+      display: block;
+      touch-action: none;
+      user-select: none;
+    }
+    .lab-status {
+      font-size: 0.92rem;
+      font-weight: 600;
+      color: var(--text);
+      background: var(--surface-alt);
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      padding: 7px 12px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .rot-quick {
+      display: inline-flex;
+      gap: 6px;
+    }
+    .btn-step {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-weight: 700;
+      font-size: 0.8rem;
+      padding: 5px 10px;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+    .btn-step:hover { border-color: var(--primary); color: var(--primary); }
+
+    /* Fórmulas tipo LaTeX */
+    .math {
+      font-family: "Cambria Math", "STIX Two Math", Georgia, "Times New Roman", serif;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      vertical-align: middle;
+    }
+    .math var { font-style: italic; font-weight: 600; }
+    .frac {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      vertical-align: middle;
+      margin: 0 3px;
+      line-height: 1.05;
+    }
+    .frac .num {
+      border-bottom: 2px solid currentColor;
+      padding: 0 5px 2px;
+      font-size: 0.92em;
+    }
+    .frac .den {
+      padding: 2px 5px 0;
+      font-size: 0.92em;
+    }
+    .formula-box {
+      background: var(--surface-alt);
+      border: 2px solid var(--primary);
+      border-radius: 12px;
+      padding: 14px 12px;
+      text-align: center;
+      font-size: 1.58rem;
+      font-weight: 900;
+      margin: 8px 0 12px;
+      color: var(--primary);
+      box-shadow: inset 0 0 0 1px rgba(37, 99, 235, 0.12);
+    }
+    .step-title {
+      font-size: 1.35rem;
+      font-weight: 900;
+      color: var(--text);
+      margin-bottom: 4px;
+    }
+    .info-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      font-size: 1.02rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+    .info-list li {
+      background: var(--surface-alt);
+      border: 1.5px solid var(--border);
+      border-left: 5px solid var(--primary);
+      padding: 9px 12px;
+      border-radius: 8px;
+      line-height: 1.35;
+    }
+    .info-list li strong {
+      font-weight: 900;
+      color: var(--text);
+    }
+    .sliders-box {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+      gap: 8px;
+      margin: 10px 0;
+      padding: 10px;
+      background: var(--surface-alt);
+      border: 2px solid var(--border);
+      border-radius: 12px;
+    }
+    .slider-row {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      font-size: 0.92rem;
+      font-weight: 800;
+      color: var(--text);
+    }
+    .num-ctrl {
+      display: flex;
+      align-items: center;
+      border: 2px solid var(--border);
+      border-radius: 8px;
+      overflow: hidden;
+      background: var(--surface);
+    }
+    .num-ctrl input[type="number"] {
+      width: 100%;
+      min-width: 0;
+      border: none;
+      background: transparent;
+      color: var(--primary);
+      font-weight: 900;
+      font-size: 1.15rem;
+      text-align: center;
+      padding: 6px 2px;
+      outline: none;
+    }
+    .num-ctrl input[type="number"]::-webkit-inner-spin-button,
+    .num-ctrl input[type="number"]::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    .num-ctrl button {
+      border: none;
+      background: var(--surface-alt);
+      color: var(--text);
+      font-weight: 800;
+      font-size: 0.85rem;
+      padding: 6px 8px;
+      cursor: pointer;
+      user-select: none;
+    }
+    .num-ctrl button:hover { background: var(--primary); color: #fff; }
+
+    .hidden { display: none !important; }
+
+    /* Problemas */
+    .problems-grid {
+      display: grid;
+      grid-template-columns: 290px minmax(0, 1fr);
+      gap: 16px;
+      align-items: start;
+    }
+    @media (max-width: 900px) {
+      .problems-grid { grid-template-columns: 1fr; }
+    }
+    .prob-filters {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+    .filter-chip {
+      border: 1px solid var(--border);
+      background: var(--surface-alt);
+      color: var(--text);
+      font-size: 0.78rem;
+      font-weight: 700;
+      padding: 5px 10px;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+    .filter-chip.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .prob-list {
+      max-height: 540px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      padding-right: 4px;
+    }
+    .prob-item {
+      border: 1px solid var(--border);
+      background: var(--surface-alt);
+      color: var(--text);
+      border-radius: 10px;
+      padding: 9px 11px;
+      cursor: pointer;
+      text-align: left;
+      font-size: 0.84rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.12s ease;
+    }
+    .prob-item:hover { border-color: var(--primary); }
+    .prob-item.active {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+      font-weight: 700;
+    }
+    .prob-item.solved::after { content: "✓"; color: #16a34a; font-weight: 900; }
+    .prob-item.active.solved::after { color: #fef08a; }
+
+    .problem-statement {
+      font-size: 1.1rem;
+      line-height: 1.5;
+      margin-bottom: 14px;
+    }
+    #prob-svg {
+      width: 100%;
+      max-width: 560px;
+      height: 260px;
+      margin: 0 auto 14px;
+      display: block;
+      background: var(--canvas-bg);
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+    }
+    .answer-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 12px;
+    }
+    .answer-input {
+      border: 2px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      border-radius: 10px;
+      padding: 10px 14px;
+      font-size: 1.1rem;
+      font-weight: 700;
+      width: 160px;
+      text-align: center;
+    }
+    .btn-primary {
+      border: none;
+      background: var(--primary);
+      color: #fff;
+      font-weight: 800;
+      font-size: 0.95rem;
+      padding: 10px 18px;
+      border-radius: 10px;
+      cursor: pointer;
+    }
+    .btn-primary:hover { background: var(--primary-hover); }
+    .feedback-box {
+      border-radius: 10px;
+      padding: 12px 14px;
+      font-size: 0.96rem;
+      line-height: 1.5;
+      margin-top: 8px;
+    }
+    .feedback-box.ok { background: rgba(22, 163, 74, 0.14); border: 1.5px solid #16a34a; }
+    .feedback-box.err { background: rgba(220, 38, 38, 0.12); border: 1.5px solid #dc2626; }
+
+    /* Modo Proyector enfocado */
+    body.projector-mode .app-shell {
+      max-width: 100%;
+      padding: 6px 8px 8px;
+      height: calc(100vh - 58px);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    body.projector-mode #view-demos,
+    body.projector-mode #view-problems {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+    }
+    body.projector-mode .fig-selector {
+      display: flex;
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      gap: 6px;
+      padding-bottom: 4px;
+      margin-bottom: 6px;
+      flex: 0 0 auto;
+    }
+    body.projector-mode .fig-pill {
+      flex: 0 0 auto;
+      min-width: 118px;
+      padding: 6px 10px;
+      font-size: 0.88rem;
+    }
+    body.projector-mode .demo-grid {
+      flex: 1;
+      min-height: 0;
+      grid-template-columns: minmax(0, 1fr) 315px;
+      gap: 8px;
+      align-items: stretch;
+    }
+    body.projector-mode .demo-grid > .card,
+    body.projector-mode .demo-grid > aside.card {
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+    }
+    body.projector-mode .demo-grid > .card > .card-body {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      padding: 6px;
+    }
+    body.projector-mode .demo-grid > aside.card > .card-body {
+      overflow-y: auto;
+      padding: 10px 12px;
+    }
+    body.projector-mode .lab-workspace {
+      flex: 1;
+      min-height: 0;
+      gap: 6px;
+    }
+    body.projector-mode .lab-canvas-box {
+      min-height: 0;
+    }
+    body.projector-mode .lab-canvas-box #geo-svg {
+      flex: 1;
+      height: 100%;
+      min-height: 0;
+    }
+    body.projector-mode .lab-toolbar {
+      max-height: 100%;
+      min-height: 0;
+    }
+    body.projector-mode .problems-grid {
+      flex: 1;
+      min-height: 0;
+      grid-template-columns: 240px minmax(0, 1fr);
+    }
+    body.projector-mode .prob-list {
+      max-height: calc(100vh - 210px);
+    }
+    body.projector-mode #prob-svg {
+      max-width: 720px;
+      height: 290px;
+    }
+    body.projector-mode .step-title { font-size: 1.45rem; }
+    body.projector-mode .formula-box { font-size: 1.68rem; padding: 12px 10px; margin: 8px 0; }
+    body.projector-mode .info-list { font-size: 1.08rem; }
+    body.projector-mode .problem-statement { font-size: 1.25rem; font-weight: 700; }
+    body.projector-mode .btn-step { padding: 8px 12px; font-size: 0.92rem; font-weight: 800; }
+    .plumones-bar {
+      display: none;
+      position: fixed;
+      top: 74px;
+      right: 18px;
+      z-index: 950;
+      width: 264px;
+      background: rgba(15, 23, 42, 0.96);
+      color: #f8fafc;
+      border: 2px solid #facc15;
+      border-radius: 14px;
+      box-shadow: 0 14px 32px rgba(0, 0, 0, 0.45);
+      overflow: hidden;
+      backdrop-filter: blur(8px);
+    }
+    body.projector-mode .plumones-bar.open { display: block; }
+    .plumones-bar.collapsed .plumones-body { display: none; }
+    .plumones-head {
+      background: #1e293b;
+      border-bottom: 1px solid #334155;
+      padding: 8px 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-weight: 800;
+      font-size: 0.86rem;
+      color: #fef08a;
+      cursor: grab;
+      user-select: none;
+      touch-action: none;
+    }
+    .plumones-head:active { cursor: grabbing; }
+    .plumones-head-btns { display: flex; gap: 5px; }
+    .plum-mini {
+      width: 24px;
+      height: 24px;
+      border-radius: 6px;
+      border: 1px solid #475569;
+      background: #0f172a;
+      color: #f8fafc;
+      font-weight: 800;
+      font-size: 0.8rem;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+    }
+    .plum-mini:hover { background: #334155; border-color: #facc15; }
+
+    .plumones-body {
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+    .plum-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .plum-btn {
+      border: 1.5px solid #334155;
+      background: #1e293b;
+      color: #e2e8f0;
+      border-radius: 8px;
+      padding: 6px 9px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .plum-btn.active { border-color: #facc15; background: #334155; color: #fef08a; }
+    .color-dot {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      border: 2px solid #475569;
+      cursor: pointer;
+    }
+    .color-dot.active { border-color: #facc15; transform: scale(1.12); box-shadow: 0 0 0 2px rgba(250, 204, 21, 0.45); }
+    .size-btn {
+      width: 30px;
+      height: 28px;
+      border-radius: 7px;
+      border: 1.5px solid #334155;
+      background: #1e293b;
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+    }
+    .size-btn.active { border-color: #facc15; background: #334155; }
+    .size-btn span { background: #f8fafc; border-radius: 50%; display: block; }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-badge">△</div>
+      <div>
+        GeoDemo Pro
+        <small>Laboratorio de Áreas · Secundaria</small>
+      </div>
+    </div>
+
+    <nav class="nav-tabs" aria-label="Secciones">
+      <button id="tab-demos" class="tab-btn active">🧪 Laboratorio</button>
+      <button id="tab-problems" class="tab-btn">📝 50 Problemas</button>
+    </nav>
+
+    <div class="topbar-actions">
+      <button id="btn-theme" class="btn-top" title="Cambiar tema">🌙 Oscuro</button>
+      <button id="btn-projector" class="btn-top">📽️ Proyectar</button>
+      <button id="btn-plumones" class="btn-top btn-plumones">🖍️ Plumones</button>
+    </div>
+  </header>
+
+  <main id="document-stage">
+    <svg id="ink-layer" aria-hidden="true"></svg>
+
+    <div class="app-shell">
+      <!-- SECCIÓN LABORATORIO -->
+      <section id="view-demos">
+        <div id="fig-selector" class="fig-selector"></div>
+
+        <div class="demo-grid">
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title" id="lab-fig-title">Paralelogramo</div>
+              <span style="font-size:0.82rem; color:var(--text-muted); font-weight:600;">Manipulación libre en cuadrícula</span>
+            </div>
+            <div class="card-body">
+              <div class="lab-workspace">
+                <aside class="lab-toolbar" aria-label="Herramientas geométricas">
+                  <button class="lab-tool-btn active" data-lab-tool="select" title="Seleccionar y arrastrar piezas">
+                    <span class="ico">🖱️</span><span>Seleccionar</span>
+                  </button>
+                  <button class="lab-tool-btn" data-lab-tool="duplicate" title="Crear copia exacta de la pieza">
+                    <span class="ico">📄</span><span>Duplicar</span>
+                  </button>
+                  <button class="lab-tool-btn" data-lab-tool="rotate" title="Mostrar manija circular para girar">
+                    <span class="ico">↻</span><span>Girar</span>
+                  </button>
+                  <button class="lab-tool-btn" id="btn-lab-reflect" title="Voltear la pieza como espejo (Reflejo)">
+                    <span class="ico">⇄</span><span>Reflejo</span>
+                  </button>
+                  <button class="lab-tool-btn" data-lab-tool="cut" title="Arrastra una línea recta para recortar cualquier figura">
+                    <span class="ico">✂️</span><span>Recortar</span>
+                  </button>
+                  <button class="lab-tool-btn" id="btn-lab-slice" title="Dividir la figura seleccionada en rebanadas (ideal para círculo y polígono)">
+                    <span class="ico">🍕</span><span>Rebanar</span>
+                  </button>
+                  <button class="lab-tool-btn" id="btn-lab-align" title="Alinear rebanadas alternadas (arriba / abajo)">
+                    <span class="ico">⫶</span><span>Alinear</span>
+                  </button>
+                  <button class="lab-tool-btn" data-lab-tool="pan" title="Mover todo el lienzo (izquierda, derecha, arriba, abajo)">
+                    <span class="ico">✋</span><span>Mover lienzo</span>
+                  </button>
+                  <button class="lab-tool-btn" id="btn-lab-undo" title="Deshacer último paso">
+                    <span class="ico">↩️</span><span>Deshacer</span>
+                  </button>
+                  <button class="lab-tool-btn" id="btn-lab-redo" title="Recuperar paso">
+                    <span class="ico">↪️</span><span>Recuperar</span>
+                  </button>
+                  <button class="lab-tool-btn danger" id="btn-lab-delete" title="Eliminar pieza seleccionada">
+                    <span class="ico">🗑️</span><span>Eliminar</span>
+                  </button>
+                  <button class="lab-tool-btn" id="btn-lab-reset" title="Reiniciar mesa">
+                    <span class="ico">🔄</span><span>Reiniciar</span>
+                  </button>
+                </aside>
+
+                <div class="lab-canvas-box">
+                  <svg id="geo-svg" viewBox="0 0 720 430"></svg>
+                  <div class="lab-status">
+                    <span id="lab-status-text">Usa <strong>Seleccionar</strong> para mover o <strong>Recortar</strong> trazando una línea sobre la figura.</span>
+                    <div class="rot-quick">
+                      <button id="btn-zoom-in" class="btn-step" title="Acercar lienzo">＋</button>
+                      <button id="btn-zoom-out" class="btn-step" title="Alejar lienzo">－</button>
+                      <button id="btn-zoom-reset" class="btn-step" title="Centrar vista">⌖</button>
+                      <button id="btn-rot-90" class="btn-step" title="Girar 90°">↻ 90°</button>
+                      <button id="btn-rot-180" class="btn-step" title="Girar 180°">↻ 180°</button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <aside class="card">
+            <div class="card-header">
+              <div class="card-title">Información y fórmula</div>
+            </div>
+            <div class="card-body">
+              <div class="step-title" id="info-name">Paralelogramo</div>
+              <div class="formula-box" id="info-formula"></div>
+              <div id="info-sliders" class="sliders-box"></div>
+              <ul class="info-list" id="info-data"></ul>
+            </div>
+          </aside>
+        </div>
+      </section>
+
+      <!-- SECCIÓN 50 PROBLEMAS -->
+      <section id="view-problems" class="hidden">
+        <div class="problems-grid">
+          <aside class="card">
+            <div class="card-header">
+              <div class="card-title">50 Problemas</div>
+              <span id="prob-score" style="font-size:0.8rem; font-weight:800; color:var(--success);">0 / 50</span>
+            </div>
+            <div class="card-body">
+              <div id="prob-filters" class="prob-filters"></div>
+              <div id="prob-list" class="prob-list"></div>
+            </div>
+          </aside>
+
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title" id="prob-title">Problema 1</div>
+              <span id="prob-badge" style="font-size:0.78rem; font-weight:800; padding:4px 10px; border-radius:999px; background:var(--surface-alt); border:1px solid var(--border);">Cuadrado</span>
+            </div>
+            <div class="card-body">
+              <p id="prob-statement" class="problem-statement"></p>
+              <svg id="prob-svg" viewBox="0 0 560 260"></svg>
+              <div class="answer-row">
+                <input id="prob-input" class="answer-input" type="number" step="any" placeholder="Tu respuesta" />
+                <span id="prob-unit" style="font-weight:800; font-size:1.05rem;">m²</span>
+                <button id="btn-check-prob" class="btn-primary">Comprobar</button>
+                <button id="btn-next-prob" class="btn-step" style="padding:10px 14px;">Siguiente →</button>
+              </div>
+              <div id="prob-feedback"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- BARRA FLOTANTE PLUMONES -->
+  <div id="plumones-bar" class="plumones-bar" aria-label="Barra de anotaciones Plumones">
+    <div id="plumones-handle" class="plumones-head">
+      <span>🖍️ Plumones</span>
+      <div class="plumones-head-btns">
+        <button id="btn-plum-collapse" class="plum-mini" title="Plegar">–</button>
+        <button id="btn-plum-close" class="plum-mini" title="Cerrar">✕</button>
+      </div>
+    </div>
+    <div class="plumones-body">
+      <div class="plum-row">
+        <button class="plum-btn active" data-ink-tool="select">🖱️ Seleccionar</button>
+        <button class="plum-btn" data-ink-tool="pen">✏️ Plumón</button>
+        <button class="plum-btn" data-ink-tool="highlighter">🖍️ Marcatextos</button>
+        <button class="plum-btn" data-ink-tool="eraser">🧽 Goma</button>
+      </div>
+      <div class="plum-row" aria-label="Colores">
+        <button class="color-dot active" data-color="#16a34a" style="background:#16a34a" title="Verde"></button>
+        <button class="color-dot" data-color="#dc2626" style="background:#dc2626" title="Rojo"></button>
+        <button class="color-dot" data-color="#2563eb" style="background:#2563eb" title="Azul"></button>
+        <button class="color-dot" data-color="#0f172a" style="background:#0f172a" title="Negro"></button>
+      </div>
+      <div class="plum-row" style="justify-content:space-between;">
+        <div style="display:flex; gap:6px;">
+          <button class="size-btn" data-size="3" title="Punta fina"><span style="width:6px;height:6px;"></span></button>
+          <button class="size-btn active" data-size="6" title="Punta media"><span style="width:11px;height:11px;"></span></button>
+          <button class="size-btn" data-size="11" title="Punta gruesa"><span style="width:16px;height:16px;"></span></button>
+        </div>
+        <div style="display:flex; gap:6px;">
+          <button id="btn-ink-undo" class="plum-btn" title="Deshacer último trazo">↩️</button>
+          <button id="btn-ink-clear" class="plum-btn" title="Borrar todos los trazos">🗑️</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const SVG_NS = "http://www.w3.org/2000/svg";
+    function el(tag, attrs = {}, parent = null) {
+      const node = document.createElementNS(SVG_NS, tag);
+      for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, v);
+      if (parent) parent.appendChild(node);
+      return node;
+    }
+    function svgLabel(svg, x, y, text, color = "#0f172a", size = 14) {
+      const t = el("text", {
+        x, y, fill: color, "font-size": size, "font-weight": "700",
+        "text-anchor": "middle", "font-family": "Inter, system-ui, sans-serif",
+        style: "pointer-events:none; user-select:none;"
+      }, svg);
+      t.textContent = text;
+      return t;
+    }
+    const m = (html) => `<span class="math">${html}</span>`;
+    const frac = (num, den) => `<span class="frac"><span class="num">${num}</span><span class="den">${den}</span></span>`;
+
+    const PALETTES = [
+      { fill: "rgba(37, 99, 235, 0.16)", stroke: "#2563eb" },
+      { fill: "rgba(22, 163, 74, 0.16)", stroke: "#16a34a" },
+      { fill: "rgba(234, 88, 12, 0.16)", stroke: "#ea580c" },
+      { fill: "rgba(147, 51, 234, 0.16)", stroke: "#9333ea" },
+      { fill: "rgba(8, 145, 178, 0.16)", stroke: "#0891b2" }
+    ];
+
+    const FIGURES = [
+      {
+        id: "cuadrado", name: "Cuadrado", ico: "■",
+        formula: m(`<var>A</var> = <var>l</var> × <var>l</var> = <var>l</var><sup>2</sup>`),
+        data: ["Lado (<var>l</var>) = 5 unidades", "Cada cuadrito interno vale 1 u².", "Cuenta los cuadritos numerados."]
+      },
+      {
+        id: "rectangulo", name: "Rectángulo", ico: "▬",
+        formula: m(`<var>A</var> = <var>b</var> · <var>h</var>`),
+        data: ["Base (<var>b</var>) = 7 unidades", "Altura (<var>h</var>) = 4 unidades", "Cuenta las filas y columnas numeradas."]
+      },
+      {
+        id: "paralelogramo", name: "Paralelogramo", ico: "▱",
+        formula: m(`<var>A</var> = <var>b</var> · <var>h</var>`),
+        data: ["Base (<var>b</var>) = 8 u", "Altura (<var>h</var>) = 5 u", "Usa las herramientas para experimentar por qué equivale a un rectángulo."]
+      },
+      {
+        id: "triangulo", name: "Triángulo", ico: "▲",
+        formula: m(`<var>A</var> = ${frac(`<var>b</var> · <var>h</var>`, `2`)}`),
+        data: ["Base (<var>b</var>) = 8 u", "Altura (<var>h</var>) = 5 u", "Duplica, gira, refleja o recorta para justificar la fórmula."]
+      },
+      {
+        id: "trapecio", name: "Trapecio", ico: "⏢",
+        formula: m(`<var>A</var> = ${frac(`(<var>B</var> + <var>b</var>) · <var>h</var>`, `2`)}`),
+        data: ["Base mayor (<var>B</var>) = 9 u", "Base menor (<var>b</var>) = 5 u", "Altura (<var>h</var>) = 4 u"]
+      },
+      {
+        id: "rombo", name: "Rombo", ico: "◆",
+        formula: m(`<var>A</var> = ${frac(`<var>D</var> · <var>d</var>`, `2`)}`),
+        data: ["Diagonal mayor (<var>D</var>) = 10 u", "Diagonal menor (<var>d</var>) = 6 u", "Recorta por las diagonales o duplica para comparar."]
+      },
+      {
+        id: "circulo", name: "Círculo", ico: "●",
+        formula: m(`<var>A</var> = π · <var>r</var><sup>2</sup>`),
+        data: ["Radio (<var>r</var>) = 4 u", "Puedes recortar el círculo con líneas rectas libres."]
+      },
+      {
+        id: "poligono", name: "Polígono reg.", ico: "⬡",
+        formula: m(`<var>A</var> = ${frac(`<var>P</var> · <var>a</var>`, `2`)}`),
+        data: ["Hexágono regular de 6 lados iguales", "Perímetro (<var>P</var>) = 6 · <var>l</var>", "Apotema (<var>a</var>) = distancia del centro a un lado"]
+      }
+    ];
+
+    const state = {
+      tab: "demos",
+      figId: "cuadrado",
+      labTool: "select",
+      dims: {
+        cuadrado: { l: 5 },
+        rectangulo: { b: 7, h: 4 },
+        paralelogramo: { b: 8, h: 5 },
+        triangulo: { b: 8, h: 5 },
+        trapecio: { B: 9, b: 5, h: 4 },
+        rombo: { D: 10, d: 6 },
+        circulo: { r: 4 },
+        poligono: { n: 6, r: 4 }
+      },
+      pieces: [],
+      history: [],
+      redoStack: [],
+      nextPieceId: 1,
+      selectedPieceId: null,
+      probFilter: "Todas",
+      probIndex: 0,
+      solved: new Set(),
+      // Cámara tipo GeoGebra (pan & zoom)
+      view: { x: 0, y: 0, zoom: 1 },
+      // Tinta
+      inkTool: "select",
+      inkColor: "#16a34a",
+      inkSize: 6,
+      strokes: []
+    };
+
+    const geoSvg = document.getElementById("geo-svg");
+
+    function snapshotLabState() {
+      state.history.push({
+        pieces: JSON.parse(JSON.stringify(state.pieces)),
+        selectedPieceId: state.selectedPieceId
+      });
+      if (state.history.length > 60) state.history.shift();
+      state.redoStack = [];
+    }
+
+    function undoLab() {
+      if (state.history.length === 0) {
+        setLabStatus("No hay pasos anteriores para deshacer.");
+        return;
+      }
+      state.redoStack.push({
+        pieces: JSON.parse(JSON.stringify(state.pieces)),
+        selectedPieceId: state.selectedPieceId
+      });
+      const prev = state.history.pop();
+      state.pieces = prev.pieces;
+      state.selectedPieceId = prev.selectedPieceId;
+      setLabStatus("Paso deshecho.");
+      renderLabCanvas();
+    }
+
+    function redoLab() {
+      if (state.redoStack.length === 0) {
+        setLabStatus("No hay pasos para recuperar.");
+        return;
+      }
+      state.history.push({
+        pieces: JSON.parse(JSON.stringify(state.pieces)),
+        selectedPieceId: state.selectedPieceId
+      });
+      const next = state.redoStack.pop();
+      state.pieces = next.pieces;
+      state.selectedPieceId = next.selectedPieceId;
+      setLabStatus("Paso recuperado.");
+      renderLabCanvas();
+    }
+
+    function setLabStatus(html) {
+      const s = document.getElementById("lab-status-text");
+      if (s) s.innerHTML = html;
+    }
+
+    function makePiece(kind, data, x, y, colorIdx = 0, label = "", isDup = false) {
+      const pal = PALETTES[colorIdx % PALETTES.length];
+      return {
+        id: state.nextPieceId++,
+        kind,
+        data,
+        x,
+        y,
+        rot: 0,
+        flipX: 1,
+        flipY: 1,
+        fill: pal.fill,
+        stroke: pal.stroke,
+        dash: isDup ? "7 4" : "none",
+        label,
+        cuttable: true
+      };
+    }
+
+    function duplicatePiece(piece) {
+      if (!piece) return;
+      snapshotLabState();
+      const copyData = JSON.parse(JSON.stringify(piece.data));
+      const copy = makePiece(piece.kind, copyData, piece.x + 28, piece.y + 20, state.pieces.length, piece.label, true);
+      copy.rot = piece.rot;
+      copy.flipX = piece.flipX || 1;
+      copy.flipY = piece.flipY || 1;
+      copy.cuttable = piece.cuttable;
+      state.pieces.push(copy);
+      state.selectedPieceId = copy.id;
+      setLabStatus("Copia creada. Usa <strong>Seleccionar</strong> para arrastrarla, <strong>Girar</strong> o <strong>Reflejo</strong>.");
+      renderLabCanvas();
+    }
+
+    function updateGeoViewBox() {
+      const vw = 720 / state.view.zoom;
+      const vh = 430 / state.view.zoom;
+      geoSvg.setAttribute("viewBox", `${state.view.x} ${state.view.y} ${vw} ${vh}`);
+    }
+
+    function loadFigurePieces(figId, preservePos = false) {
+      let prevX = null, prevY = null;
+      if (preservePos && state.pieces.length === 1) {
+        prevX = state.pieces[0].x;
+        prevY = state.pieces[0].y;
+      }
+      state.pieces = [];
+      state.selectedPieceId = null;
+      const cell = 30;
+      const d = state.dims[figId];
+      if (figId === "cuadrado") {
+        const s = d.l * cell;
+        const px = prevX !== null ? prevX : Math.round((720 - s) / 2);
+        const py = prevY !== null ? prevY : Math.round((430 - s) / 2);
+        state.pieces.push(makePiece("poly", { fig: "cuadrado", cols: d.l, rows: d.l, cell, pts: [[0,0],[s,0],[s,s],[0,s]] }, px, py, 1, ""));
+      } else if (figId === "rectangulo") {
+        const w = d.b * cell, h = d.h * cell;
+        const px = prevX !== null ? prevX : Math.round((720 - w) / 2);
+        const py = prevY !== null ? prevY : Math.round((430 - h) / 2);
+        state.pieces.push(makePiece("poly", { fig: "rectangulo", cols: d.b, rows: d.h, cell, pts: [[0,0],[w,0],[w,h],[0,h]] }, px, py, 0, ""));
+      } else if (figId === "paralelogramo") {
+        const w = d.b * cell, h = d.h * cell, sk = Math.min(75, Math.round(w * 0.3));
+        const px = prevX !== null ? prevX : Math.round((720 - (w + sk)) / 2);
+        const py = prevY !== null ? prevY : Math.round((430 - h) / 2);
+        state.pieces.push(makePiece("poly", { pts: [[sk,0],[sk + w,0],[w,h],[0,h]] }, px, py, 0, "Paralelogramo"));
+      } else if (figId === "triangulo") {
+        const w = d.b * cell, h = d.h * cell;
+        const px = prevX !== null ? prevX : Math.round((720 - w) / 2);
+        const py = prevY !== null ? prevY : Math.round((430 - h) / 2);
+        state.pieces.push(makePiece("poly", { pts: [[Math.round(w * 0.38),0],[w,h],[0,h]] }, px, py, 2, "Triángulo"));
+      } else if (figId === "trapecio") {
+        const W = Math.max(d.B, d.b + 1) * cell, w = Math.min(d.b, d.B - 1) * cell, h = d.h * cell;
+        const off = Math.round((W - w) / 2);
+        const px = prevX !== null ? prevX : Math.round((720 - W) / 2);
+        const py = prevY !== null ? prevY : Math.round((430 - h) / 2);
+        state.pieces.push(makePiece("poly", { pts: [[off,0],[off + w,0],[W,h],[0,h]] }, px, py, 3, "Trapecio"));
+      } else if (figId === "rombo") {
+        const W = d.D * cell, H = d.d * cell;
+        const px = prevX !== null ? prevX : Math.round((720 - W) / 2);
+        const py = prevY !== null ? prevY : Math.round((430 - H) / 2);
+        state.pieces.push(makePiece("poly", { pts: [[W/2,0],[W,H/2],[W/2,H],[0,H/2]] }, px, py, 4, "Rombo"));
+      } else if (figId === "circulo") {
+        const pts = [];
+        const r = d.r * 25, N = 48;
+        for (let i = 0; i < N; i++) {
+          const a = (i / N) * Math.PI * 2;
+          pts.push([r + Math.cos(a) * r, r + Math.sin(a) * r]);
+        }
+        const px = prevX !== null ? prevX : Math.round(360 - r);
+        const py = prevY !== null ? prevY : Math.round(215 - r);
+        state.pieces.push(makePiece("poly", { pts }, px, py, 4, "Círculo"));
+      } else if (figId === "poligono") {
+        const pts = [];
+        const r = d.r * 25, N = d.n;
+        for (let i = 0; i < N; i++) {
+          const a = (i / N) * Math.PI * 2 - Math.PI / 2;
+          pts.push([r + Math.cos(a) * r, r + Math.sin(a) * r]);
+        }
+        const px = prevX !== null ? prevX : Math.round(360 - r);
+        const py = prevY !== null ? prevY : Math.round(215 - r);
+        state.pieces.push(makePiece("poly", { pts }, px, py, 1, `${N} lados`));
+      }
+      if (state.pieces[0]) state.selectedPieceId = state.pieces[0].id;
+      renderLabCanvas();
+    }
+
+    function getSelectedPiece() {
+      return state.pieces.find(p => p.id === state.selectedPieceId) || null;
+    }
+
+    function getPieceCenter(piece) {
+      const pts = piece.data.pts;
+      let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+      for (const [x, y] of pts) {
+        if (x < minX) minX = x; if (x > maxX) maxX = x;
+        if (y < minY) minY = y; if (y > maxY) maxY = y;
+      }
+      return [(minX + maxX) / 2, (minY + maxY) / 2];
+    }
+
+    function getWorldPts(piece) {
+      const [cx, cy] = getPieceCenter(piece);
+      const rad = (piece.rot * Math.PI) / 180;
+      const cos = Math.cos(rad), sin = Math.sin(rad);
+      const fx = piece.flipX || 1, fy = piece.flipY || 1;
+      return piece.data.pts.map(([lx, ly]) => {
+        const dx = (lx - cx) * fx, dy = (ly - cy) * fy;
+        return [piece.x + cx + dx * cos - dy * sin, piece.y + cy + dx * sin + dy * cos];
+      });
+    }
+
+    function drawGrid(svg, w = 720, h = 430, step = 30) {
+      const isDark = document.body.classList.contains("dark-mode");
+      const ox = 42, oy = h - 34;
+      const vw = w / state.view.zoom;
+      const vh = h / state.view.zoom;
+      const xMin = state.view.x;
+      const xMax = xMin + vw;
+      const yMin = state.view.y;
+      const yMax = yMin + vh;
+      const g = el("g", { opacity: "1" }, svg);
+      const gridColor = getComputedStyle(document.body).getPropertyValue("--grid-line").trim() || (isDark ? "#94a3b8" : "#475569");
+      const axisColor = isDark ? "#f8fafc" : "#0f172a";
+
+      const startIx = Math.floor((xMin - ox) / step);
+      const endIx = Math.ceil((xMax - ox) / step);
+      for (let i = startIx; i <= endIx; i++) {
+        const x = ox + i * step;
+        el("line", { x1: x, y1: yMin, x2: x, y2: yMax, stroke: gridColor, "stroke-width": isDark ? 1.5 : 1.6, opacity: isDark ? "0.7" : "0.65" }, g);
+        if (i !== 0 && oy >= yMin - 24 && oy <= yMax + 24) {
+          const lx = svgLabel(g, x, oy + 22, String(i), axisColor, 13);
+          lx.setAttribute("font-weight", "900");
+        }
+      }
+
+      const startJy = Math.floor((oy - yMax) / step);
+      const endJy = Math.ceil((oy - yMin) / step);
+      for (let j = startJy; j <= endJy; j++) {
+        const y = oy - j * step;
+        el("line", { x1: xMin, y1: y, x2: xMax, y2: y, stroke: gridColor, "stroke-width": isDark ? 1.5 : 1.6, opacity: isDark ? "0.7" : "0.65" }, g);
+        if (j !== 0 && ox >= xMin - 28 && ox <= xMax + 28) {
+          const ly = svgLabel(g, ox - 18, y + 5, String(j), axisColor, 13);
+          ly.setAttribute("font-weight", "900");
+        }
+      }
+
+      // Ejes cartesianos completos (infinitos dentro de la vista)
+      el("line", { x1: xMin, y1: oy, x2: xMax, y2: oy, stroke: axisColor, "stroke-width": 3 }, g);
+      el("line", { x1: ox, y1: yMin, x2: ox, y2: yMax, stroke: axisColor, "stroke-width": 3 }, g);
+      const l0 = svgLabel(g, ox - 16, oy + 21, "0", axisColor, 13);
+      l0.setAttribute("font-weight", "900");
+    }
+
+    let cutLinePreview = null;
+
+    function renderLabCanvas() {
+      updateGeoViewBox();
+      geoSvg.innerHTML = "";
+      drawGrid(geoSvg);
+      const textInk = document.body.classList.contains("dark-mode") ? "#f8fafc" : "#0f172a";
+
+      state.pieces.forEach(piece => {
+        const isSel = piece.id === state.selectedPieceId;
+        const [cx, cy] = getPieceCenter(piece);
+        const fx = piece.flipX || 1, fy = piece.flipY || 1;
+        const g = el("g", {
+          "data-piece-id": piece.id,
+          transform: `translate(${piece.x} ${piece.y}) rotate(${piece.rot} ${cx} ${cy}) translate(${cx} ${cy}) scale(${fx} ${fy}) translate(${-cx} ${-cy})`,
+          cursor: state.labTool === "select" ? "move" : (state.labTool === "duplicate" ? "copy" : (state.labTool === "cut" ? "crosshair" : "default"))
+        }, geoSvg);
+
+        const ptsStr = piece.data.pts.map(p => p.join(",")).join(" ");
+        el("polygon", {
+          points: ptsStr,
+          fill: piece.fill,
+          stroke: isSel ? "#facc15" : piece.stroke,
+          "stroke-width": isSel ? 3.5 : 2.5,
+          "stroke-dasharray": piece.dash
+        }, g);
+
+        // Cuadritos numerados para cuadrado y rectángulo
+        if (piece.data.fig === "cuadrado" || piece.data.fig === "rectangulo") {
+          const { cols, rows, cell } = piece.data;
+          let count = 1;
+          const total = cols * rows;
+          const fontSize = total >= 100 ? 11 : (total >= 36 ? 14 : 16);
+          const haloColor = document.body.classList.contains("dark-mode") ? "#0f172a" : "#ffffff";
+          for (let r = 0; r < rows; r++) {
+            for (let c = 0; c < cols; c++) {
+              el("rect", {
+                x: c * cell, y: r * cell, width: cell, height: cell,
+                fill: "none", stroke: piece.stroke, "stroke-width": 1.6, opacity: "0.85"
+              }, g);
+              const lg = el("g", { transform: `translate(${c * cell + cell / 2} ${r * cell + cell / 2}) scale(${fx} ${fy})` }, g);
+              const t = svgLabel(lg, 0, Math.round(fontSize * 0.36), String(count++), textInk, fontSize);
+              t.setAttribute("font-weight", "900");
+              t.setAttribute("stroke", haloColor);
+              t.setAttribute("stroke-width", "3");
+              t.setAttribute("paint-order", "stroke");
+            }
+          }
+        }
+
+        if (piece.label && piece.data.fig !== "cuadrado" && piece.data.fig !== "rectangulo") {
+          const lg = el("g", { transform: `translate(${cx} ${cy}) scale(${fx} ${fy})` }, g);
+          svgLabel(lg, 0, 5, piece.label, textInk, 13);
+        }
+
+        // Manija circular para girar cuando la pieza está seleccionada en modo Girar
+        if (isSel && state.labTool === "rotate") {
+          const wPts = getWorldPts(piece);
+          const wcx = wPts.reduce((s, p) => s + p[0], 0) / wPts.length;
+          const wcy = wPts.reduce((s, p) => s + p[1], 0) / wPts.length;
+          const minY = Math.min(...wPts.map(p => p[1]));
+          const hx = wcx;
+          const hy = minY - 28;
+          el("line", { x1: wcx, y1: wcy, x2: hx, y2: hy, stroke: "#facc15", "stroke-width": 2, "stroke-dasharray": "4 3" }, geoSvg);
+          const hg = el("g", { "data-rot-handle": "1", cursor: "grab" }, geoSvg);
+          el("circle", { cx: hx, cy: hy, r: 12, fill: "#facc15", stroke: "#0f172a", "stroke-width": 2 }, hg);
+          svgLabel(hg, hx, hy + 5, "↻", "#0f172a", 14);
+        }
+      });
+
+      if (cutLinePreview) {
+        el("line", {
+          x1: cutLinePreview.x1,
+          y1: cutLinePreview.y1,
+          x2: cutLinePreview.x2,
+          y2: cutLinePreview.y2,
+          stroke: "#dc2626",
+          "stroke-width": 3,
+          "stroke-dasharray": "8 5"
+        }, geoSvg);
+      }
+    }
+
+    function alignSlices() {
+      const slices = state.pieces.filter(p => p.data && p.data.isSlice);
+      if (slices.length < 2) {
+        setLabStatus("Primero presiona <strong>Rebanar</strong> en el Círculo o Polígono regular para alinear sus partes.");
+        return;
+      }
+      snapshotLabState();
+      const firstPts = slices[0].data.pts;
+      const apex0 = firstPts[0];
+      const b1_0 = firstPts[1];
+      const b2_0 = firstPts[firstPts.length - 1];
+      const chordW = Math.hypot(b2_0[0] - b1_0[0], b2_0[1] - b1_0[1]);
+      const midBx0 = (b1_0[0] + b2_0[0]) / 2;
+      const midBy0 = (b1_0[1] + b2_0[1]) / 2;
+      const wedgeH = Math.hypot(midBx0 - apex0[0], midBy0 - apex0[1]);
+      const stepX = chordW / 2;
+      const totalW = (slices.length - 1) * stepX + chordW;
+      const startX = Math.round((720 - totalW) / 2 + chordW / 2);
+      const centerY = 215;
+
+      slices.forEach((piece, idx) => {
+        const pts = piece.data.pts;
+        const pApex = pts[0];
+        const p1 = pts[1];
+        const p2 = pts[pts.length - 1];
+        const pMidX = (p1[0] + p2[0]) / 2;
+        const pMidY = (p1[1] + p2[1]) / 2;
+        const curAng = (Math.atan2(pMidY - pApex[1], pMidX - pApex[0]) * 180) / Math.PI;
+        // Par: punta arriba y base abajo (90°). Impar: punta abajo y base arriba (-90°).
+        const targetAng = idx % 2 === 0 ? 90 : -90;
+        piece.rot = targetAng - curAng;
+        piece.flipX = 1;
+        piece.flipY = 1;
+
+        const [cx, cy] = getPieceCenter(piece);
+        // Colocar el centroide de la cuña de forma que el vértice y la base coincidan exactamente en y
+        const targetApexY = idx % 2 === 0 ? centerY - wedgeH / 2 : centerY + wedgeH / 2;
+        const rad = (piece.rot * Math.PI) / 180;
+        const cos = Math.cos(rad), sin = Math.sin(rad);
+        const dx = pApex[0] - cx, dy = pApex[1] - cy;
+        const rotApexX = cx + dx * cos - dy * sin;
+        const rotApexY = cy + dx * sin + dy * cos;
+
+        const targetCenterX = startX + idx * stepX;
+        piece.x = targetCenterX - rotApexX;
+        piece.y = targetApexY - rotApexY;
+      });
+
+      setLabStatus(`¡${slices.length} rebanadas alineadas! Observa cómo encajan formando un paralelogramo.`);
+      renderLabCanvas();
+    }
+
+    // Corte libre de polígono por recta infinita (x1,y1)-(x2,y2)
+    function splitPolyByLine(pts, x1, y1, x2, y2) {
+      const dx = x2 - x1, dy = y2 - y1;
+      const side = ([px, py]) => (px - x1) * dy - (py - y1) * dx;
+      const intersect = (a, b) => {
+        const sa = side(a), sb = side(b);
+        const t = sa / (sa - sb);
+        return [a[0] + t * (b[0] - a[0]), a[1] + t * (b[1] - a[1])];
+      };
+      const pos = [], neg = [];
+      let hadPos = false, hadNeg = false;
+      for (let i = 0; i < pts.length; i++) {
+        const a = pts[i], b = pts[(i + 1) % pts.length];
+        const sa = side(a), sb = side(b);
+        if (sa >= 0) { pos.push(a); if (sa > 1e-4) hadPos = true; }
+        if (sa <= 0) { neg.push(a); if (sa < -1e-4) hadNeg = true; }
+        if ((sa > 0 && sb < 0) || (sa < 0 && sb > 0)) {
+          const inter = intersect(a, b);
+          pos.push(inter);
+          neg.push(inter);
+        }
+      }
+      if (!hadPos || !hadNeg || pos.length < 3 || neg.length < 3) return null;
+      return [pos, neg];
+    }
+
+    function segIntersectsSeg(ax, ay, bx, by, cx, cy, dx, dy) {
+      const ccw = (p1x, p1y, p2x, p2y, p3x, p3y) =>
+        (p3y - p1y) * (p2x - p1x) > (p2y - p1y) * (p3x - p1x);
+      return (ccw(ax, ay, cx, cy, dx, dy) !== ccw(bx, by, cx, cy, dx, dy)) &&
+             (ccw(ax, ay, bx, by, cx, cy) !== ccw(ax, ay, bx, by, dx, dy));
+    }
+
+    function segmentCrossesPoly(pts, x1, y1, x2, y2) {
+      for (let i = 0; i < pts.length; i++) {
+        const a = pts[i], b = pts[(i + 1) % pts.length];
+        if (segIntersectsSeg(x1, y1, x2, y2, a[0], a[1], b[0], b[1])) return true;
+      }
+      return false;
+    }
+
+    function slicePieceIntoWedges(piece, slices = 8) {
+      if (!piece) return;
+      if (state.figId !== "circulo" && state.figId !== "poligono") {
+        setLabStatus("La herramienta <strong>Rebanar</strong> solo aplica para <strong>Círculo</strong> y <strong>Polígono regular</strong>.");
+        return;
+      }
+      if (piece.data.isSlice) {
+        setLabStatus("Esta pieza ya fue rebanada. Selecciona una figura completa o usa <strong>Recortar</strong>.");
+        return;
+      }
+      const wPts = getWorldPts(piece);
+      const cx = wPts.reduce((s, p) => s + p[0], 0) / wPts.length;
+      const cy = wPts.reduce((s, p) => s + p[1], 0) / wPts.length;
+      const newPieces = [];
+
+      if (state.figId === "poligono") {
+        // Divide en triángulos exactos desde el centro hacia cada lado del polígono
+        for (let i = 0; i < wPts.length; i++) {
+          const a = wPts[i];
+          const b = wPts[(i + 1) % wPts.length];
+          const mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2;
+          const ang = Math.atan2(my - cy, mx - cx);
+          const pts = [[cx, cy], a, b];
+          const minX = Math.min(...pts.map(p => p[0]));
+          const minY = Math.min(...pts.map(p => p[1]));
+          const local = pts.map(([px, py]) => [px - minX, py - minY]);
+          newPieces.push(makePiece("poly", { pts: local, isSlice: true }, minX + Math.cos(ang) * 10, minY + Math.sin(ang) * 10, i, "", false));
+        }
+      } else {
+        // Círculo: sectores circulares exactos
+        const maxR = Math.max(...wPts.map(p => Math.hypot(p[0] - cx, p[1] - cy)));
+        for (let i = 0; i < slices; i++) {
+          const a1 = (i / slices) * Math.PI * 2;
+          const a2 = ((i + 1) / slices) * Math.PI * 2;
+          const mid = (a1 + a2) / 2;
+          const pts = [[cx, cy]];
+          const steps = 4;
+          for (let s = 0; s <= steps; s++) {
+            const ang = a1 + ((a2 - a1) * s) / steps;
+            pts.push([cx + Math.cos(ang) * maxR, cy + Math.sin(ang) * maxR]);
+          }
+          const minX = Math.min(...pts.map(p => p[0]));
+          const minY = Math.min(...pts.map(p => p[1]));
+          const local = pts.map(([px, py]) => [px - minX, py - minY]);
+          newPieces.push(makePiece("poly", { pts: local, isSlice: true }, minX + Math.cos(mid) * 10, minY + Math.sin(mid) * 10, i, "", false));
+        }
+      }
+      snapshotLabState();
+      state.pieces = state.pieces.filter(p => p.id !== piece.id).concat(newPieces);
+      state.selectedPieceId = newPieces[0].id;
+      setLabStatus(`¡Figura rebanada en ${newPieces.length} piezas! Arrástralas, gíralas o refléjalas libremente.`);
+      renderLabCanvas();
+    }
+
+    function applyFreeCut(x1, y1, x2, y2) {
+      const len = Math.hypot(x2 - x1, y2 - y1);
+      if (len < 15) return;
+      const nx = -(y2 - y1) / len, ny = (x2 - x1) / len;
+      const nextPieces = [];
+      let cutCount = 0;
+      for (const piece of state.pieces) {
+        const wPts = getWorldPts(piece);
+        if (!segmentCrossesPoly(wPts, x1, y1, x2, y2)) {
+          nextPieces.push(piece);
+          continue;
+        }
+        const res = splitPolyByLine(wPts, x1, y1, x2, y2);
+        if (!res) {
+          nextPieces.push(piece);
+        } else {
+          cutCount++;
+          const [p1, p2] = res;
+          const makeSub = (pts, sign, cIdx) => {
+            const minX = Math.min(...pts.map(p => p[0]));
+            const minY = Math.min(...pts.map(p => p[1]));
+            const local = pts.map(([px, py]) => [px - minX, py - minY]);
+            return makePiece("poly", { pts: local }, minX + nx * 8 * sign, minY + ny * 8 * sign, cIdx, "", false);
+          };
+          nextPieces.push(makeSub(p1, 1, nextPieces.length));
+          nextPieces.push(makeSub(p2, -1, nextPieces.length));
+        }
+      }
+      if (cutCount > 0) {
+        snapshotLabState();
+        state.pieces = nextPieces;
+        state.selectedPieceId = nextPieces[nextPieces.length - 1].id;
+        setLabStatus(`¡Corte realizado! Se dividieron ${cutCount} figura(s).`);
+      } else {
+        setLabStatus("La línea de corte no cruzó ninguna figura. Intenta atravesarla de lado a lado.");
+      }
+    }
+
+    function getSvgPoint(svg, e) {
+      const ctm = svg.getScreenCTM();
+      if (ctm) {
+        const pt = svg.createSVGPoint();
+        pt.x = e.clientX;
+        pt.y = e.clientY;
+        const p = pt.matrixTransform(ctm.inverse());
+        return [p.x, p.y];
+      }
+      const rect = svg.getBoundingClientRect();
+      return [
+        ((e.clientX - rect.left) / rect.width) * 720,
+        ((e.clientY - rect.top) / rect.height) * 430
+      ];
+    }
+
+    let activeDrag = null;
+    geoSvg.addEventListener("pointerdown", e => {
+      if (state.inkTool !== "select") return;
+      if (state.labTool === "pan") {
+        activeDrag = {
+          type: "pan",
+          startClientX: e.clientX,
+          startClientY: e.clientY,
+          origViewX: state.view.x,
+          origViewY: state.view.y
+        };
+        geoSvg.setPointerCapture(e.pointerId);
+        return;
+      }
+      const [sx, sy] = getSvgPoint(geoSvg, e);
+
+      if (e.target.closest("[data-rot-handle]")) {
+        const p = getSelectedPiece();
+        if (!p) return;
+        snapshotLabState();
+        const wPts = getWorldPts(p);
+        const cx = wPts.reduce((s, q) => s + q[0], 0) / wPts.length;
+        const cy = wPts.reduce((s, q) => s + q[1], 0) / wPts.length;
+        activeDrag = { type: "rotate", piece: p, cx, cy };
+        geoSvg.setPointerCapture(e.pointerId);
+        return;
+      }
+
+      if (state.labTool === "cut") {
+        cutLinePreview = { x1: sx, y1: sy, x2: sx, y2: sy };
+        activeDrag = { type: "cut" };
+        geoSvg.setPointerCapture(e.pointerId);
+        renderLabCanvas();
+        return;
+      }
+
+      const gEl = e.target.closest("[data-piece-id]");
+      if (!gEl) {
+        if (state.labTool === "select") {
+          activeDrag = {
+            type: "pan",
+            startClientX: e.clientX,
+            startClientY: e.clientY,
+            origViewX: state.view.x,
+            origViewY: state.view.y
+          };
+          geoSvg.setPointerCapture(e.pointerId);
+        }
+        return;
+      }
+      const pid = Number(gEl.getAttribute("data-piece-id"));
+      const piece = state.pieces.find(p => p.id === pid);
+      if (!piece) return;
+
+      state.selectedPieceId = pid;
+      if (state.labTool === "duplicate") {
+        duplicatePiece(piece);
+        return;
+      }
+      if (state.labTool === "select") {
+        snapshotLabState();
+        activeDrag = { type: "move", piece, startX: sx, startY: sy, origX: piece.x, origY: piece.y };
+        geoSvg.setPointerCapture(e.pointerId);
+      }
+      renderLabCanvas();
+    });
+
+    geoSvg.addEventListener("pointermove", e => {
+      if (!activeDrag) return;
+      if (activeDrag.type === "pan") {
+        const rect = geoSvg.getBoundingClientRect();
+        const scaleX = (720 / state.view.zoom) / Math.max(1, rect.width);
+        const scaleY = (430 / state.view.zoom) / Math.max(1, rect.height);
+        state.view.x = activeDrag.origViewX - (e.clientX - activeDrag.startClientX) * scaleX;
+        state.view.y = activeDrag.origViewY - (e.clientY - activeDrag.startClientY) * scaleY;
+        renderLabCanvas();
+        return;
+      }
+      const [sx, sy] = getSvgPoint(geoSvg, e);
+      if (activeDrag.type === "cut") {
+        cutLinePreview.x2 = sx;
+        cutLinePreview.y2 = sy;
+        renderLabCanvas();
+      } else if (activeDrag.type === "move") {
+        activeDrag.piece.x = activeDrag.origX + (sx - activeDrag.startX);
+        activeDrag.piece.y = activeDrag.origY + (sy - activeDrag.startY);
+        renderLabCanvas();
+      } else if (activeDrag.type === "rotate") {
+        const ang = (Math.atan2(sy - activeDrag.cy, sx - activeDrag.cx) * 180) / Math.PI + 90;
+        let rot = ((ang % 360) + 360) % 360;
+        for (const snap of [0, 90, 180, 270, 360]) {
+          if (Math.abs(rot - snap) < 5) { rot = snap % 360; break; }
+        }
+        activeDrag.piece.rot = rot;
+        renderLabCanvas();
+      }
+    });
+
+    function finishLabDrag() {
+      if (!activeDrag) return;
+      if (activeDrag.type === "cut" && cutLinePreview) {
+        applyFreeCut(cutLinePreview.x1, cutLinePreview.y1, cutLinePreview.x2, cutLinePreview.y2);
+        cutLinePreview = null;
+        renderLabCanvas();
+      }
+      activeDrag = null;
+    }
+    geoSvg.addEventListener("pointerup", finishLabDrag);
+    geoSvg.addEventListener("pointercancel", finishLabDrag);
+
+    // Barra de herramientas del laboratorio
+    document.querySelectorAll("[data-lab-tool]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        state.labTool = btn.dataset.labTool;
+        document.querySelectorAll("[data-lab-tool]").forEach(b => b.classList.toggle("active", b === btn));
+        if (state.labTool === "select") setLabStatus("Arrastra cualquier pieza para moverla por la cuadrícula.");
+        else if (state.labTool === "duplicate") setLabStatus("Haz clic sobre una pieza para crear una copia exacta.");
+        else if (state.labTool === "rotate") setLabStatus("Arrastra la manija amarilla <strong>↻</strong> para girar la pieza.");
+        else if (state.labTool === "cut") setLabStatus("Arrastra una línea recta sobre la figura para recortarla libremente.");
+        else if (state.labTool === "pan") setLabStatus("Arrastra el lienzo para desplazarte en cualquier dirección.");
+        renderLabCanvas();
+      });
+    });
+
+    document.getElementById("btn-lab-slice").addEventListener("click", () => {
+      if (state.figId !== "circulo" && state.figId !== "poligono") {
+        setLabStatus("<strong>Rebanar</strong> solo está disponible para <strong>Círculo</strong> y <strong>Polígono regular</strong>.");
+        return;
+      }
+      const p = getSelectedPiece();
+      if (!p) {
+        setLabStatus("Selecciona primero una figura para rebanarla.");
+        return;
+      }
+      const n = state.figId === "poligono" ? state.dims.poligono.n : 24;
+      slicePieceIntoWedges(p, n);
+    });
+
+    document.getElementById("btn-lab-align").addEventListener("click", alignSlices);
+
+    document.getElementById("btn-zoom-in").addEventListener("click", () => {
+      const next = Math.min(2.5, state.view.zoom * 1.2);
+      const cx = state.view.x + (720 / state.view.zoom) / 2;
+      const cy = state.view.y + (430 / state.view.zoom) / 2;
+      state.view.zoom = next;
+      state.view.x = cx - (720 / next) / 2;
+      state.view.y = cy - (430 / next) / 2;
+      renderLabCanvas();
+    });
+    document.getElementById("btn-zoom-out").addEventListener("click", () => {
+      const next = Math.max(0.45, state.view.zoom / 1.2);
+      const cx = state.view.x + (720 / state.view.zoom) / 2;
+      const cy = state.view.y + (430 / state.view.zoom) / 2;
+      state.view.zoom = next;
+      state.view.x = cx - (720 / next) / 2;
+      state.view.y = cy - (430 / next) / 2;
+      renderLabCanvas();
+    });
+    document.getElementById("btn-zoom-reset").addEventListener("click", () => {
+      state.view = { x: 0, y: 0, zoom: 1 };
+      renderLabCanvas();
+    });
+
+    document.getElementById("btn-lab-reflect").addEventListener("click", () => {
+      const p = getSelectedPiece();
+      if (!p) {
+        setLabStatus("Selecciona primero una pieza para aplicar <strong>Reflejo</strong>.");
+        return;
+      }
+      snapshotLabState();
+      p.flipX = (p.flipX || 1) * -1;
+      setLabStatus("Reflejo aplicado.");
+      renderLabCanvas();
+    });
+
+    document.getElementById("btn-lab-undo").addEventListener("click", undoLab);
+    document.getElementById("btn-lab-redo").addEventListener("click", redoLab);
+
+    document.getElementById("btn-lab-delete").addEventListener("click", () => {
+      if (!state.selectedPieceId) return;
+      snapshotLabState();
+      state.pieces = state.pieces.filter(p => p.id !== state.selectedPieceId);
+      state.selectedPieceId = state.pieces[0] ? state.pieces[0].id : null;
+      setLabStatus("Pieza eliminada.");
+      renderLabCanvas();
+    });
+
+    document.getElementById("btn-lab-reset").addEventListener("click", () => {
+      snapshotLabState();
+      loadFigurePieces(state.figId);
+      setLabStatus("Mesa reiniciada.");
+    });
+
+    document.getElementById("btn-rot-90").addEventListener("click", () => {
+      const p = getSelectedPiece();
+      if (!p) return;
+      snapshotLabState();
+      p.rot = (p.rot + 90) % 360;
+      renderLabCanvas();
+    });
+
+    document.getElementById("btn-rot-180").addEventListener("click", () => {
+      const p = getSelectedPiece();
+      if (!p) return;
+      snapshotLabState();
+      p.rot = (p.rot + 180) % 360;
+      renderLabCanvas();
+    });
+
+    const SLIDER_SPECS = {
+      cuadrado: [{ key: "l", label: "Lado (l)", min: 2, max: 9, step: 1, unit: "u" }],
+      rectangulo: [
+        { key: "b", label: "Base (b)", min: 2, max: 12, step: 1, unit: "u" },
+        { key: "h", label: "Altura (h)", min: 2, max: 8, step: 1, unit: "u" }
+      ],
+      paralelogramo: [
+        { key: "b", label: "Base (b)", min: 3, max: 11, step: 1, unit: "u" },
+        { key: "h", label: "Altura (h)", min: 2, max: 8, step: 1, unit: "u" }
+      ],
+      triangulo: [
+        { key: "b", label: "Base (b)", min: 3, max: 12, step: 1, unit: "u" },
+        { key: "h", label: "Altura (h)", min: 2, max: 8, step: 1, unit: "u" }
+      ],
+      trapecio: [
+        { key: "B", label: "Base mayor (B)", min: 5, max: 12, step: 1, unit: "u" },
+        { key: "b", label: "Base menor (b)", min: 2, max: 8, step: 1, unit: "u" },
+        { key: "h", label: "Altura (h)", min: 2, max: 7, step: 1, unit: "u" }
+      ],
+      rombo: [
+        { key: "D", label: "Diagonal mayor (D)", min: 4, max: 12, step: 1, unit: "u" },
+        { key: "d", label: "Diagonal menor (d)", min: 2, max: 8, step: 1, unit: "u" }
+      ],
+      circulo: [{ key: "r", label: "Radio (r)", min: 2, max: 6, step: 1, unit: "u" }],
+      poligono: [
+        { key: "n", label: "Número de lados (n)", min: 5, max: 10, step: 1, unit: "" },
+        { key: "r", label: "Radio (r)", min: 2, max: 6, step: 1, unit: "u" }
+      ]
+    };
+
+    function getFigureAreaText(figId) {
+      const d = state.dims[figId];
+      if (figId === "cuadrado") return `${d.l * d.l} u²`;
+      if (figId === "rectangulo") return `${d.b * d.h} u²`;
+      if (figId === "paralelogramo") return `${d.b * d.h} u²`;
+      if (figId === "triangulo") return `${(d.b * d.h) / 2} u²`;
+      if (figId === "trapecio") return `${((Math.max(d.B, d.b + 1) + Math.min(d.b, d.B - 1)) * d.h) / 2} u²`;
+      if (figId === "rombo") return `${(d.D * d.d) / 2} u²`;
+      if (figId === "circulo") return `${(Math.PI * d.r * d.r).toFixed(2)} u²`;
+      if (figId === "poligono") return `${(0.5 * d.n * d.r * d.r * Math.sin((2 * Math.PI) / d.n)).toFixed(2)} u²`;
+      return "";
+    }
+
+    function renderSliders(figId) {
+      const box = document.getElementById("info-sliders");
+      const specs = SLIDER_SPECS[figId] || [];
+      box.innerHTML = "";
+      specs.forEach(s => {
+        const row = document.createElement("div");
+        row.className = "slider-row";
+        const val = state.dims[figId][s.key];
+        row.innerHTML = `
+          <span>${s.label}${s.unit ? ` (${s.unit})` : ""}</span>
+          <div class="num-ctrl">
+            <button type="button" class="btn-dec" aria-label="Bajar">▼</button>
+            <input type="number" min="${s.min}" max="${s.max}" step="${s.step}" value="${val}" />
+            <button type="button" class="btn-inc" aria-label="Subir">▲</button>
+          </div>
+        `;
+        const input = row.querySelector("input");
+        const applyVal = (nextVal) => {
+          const clamped = Math.max(s.min, Math.min(s.max, Math.round(Number(nextVal) || s.min)));
+          state.dims[figId][s.key] = clamped;
+          input.value = clamped;
+          const areaEl = document.getElementById("live-area-val");
+          if (areaEl) areaEl.textContent = getFigureAreaText(figId);
+          loadFigurePieces(figId, true);
+        };
+        row.querySelector(".btn-dec").addEventListener("click", () => applyVal(Number(input.value) - s.step));
+        row.querySelector(".btn-inc").addEventListener("click", () => applyVal(Number(input.value) + s.step));
+        input.addEventListener("change", () => applyVal(input.value));
+        box.appendChild(row);
+      });
+    }
+
+    function selectFigure(figId) {
+      state.figId = figId;
+      state.history = [];
+      state.redoStack = [];
+      const fig = FIGURES.find(f => f.id === figId);
+      document.getElementById("lab-fig-title").textContent = fig.name;
+      document.getElementById("info-name").textContent = fig.name;
+      document.getElementById("info-formula").innerHTML = fig.formula;
+      renderSliders(figId);
+      document.getElementById("info-data").innerHTML =
+        `<li><strong>Área actual:</strong> <span id="live-area-val" style="color:var(--primary); font-weight:800;">${getFigureAreaText(figId)}</span></li>` +
+        fig.data.map(d => `<li>${d}</li>`).join("");
+      document.querySelectorAll(".fig-pill").forEach(p => p.classList.toggle("active", p.dataset.fig === figId));
+      const sliceBtn = document.getElementById("btn-lab-slice");
+      const alignBtn = document.getElementById("btn-lab-align");
+      const canSlice = figId === "circulo" || figId === "poligono";
+      if (sliceBtn) {
+        sliceBtn.disabled = !canSlice;
+        sliceBtn.title = canSlice
+          ? "Dividir en rebanadas/triángulos desde el centro"
+          : "Solo disponible para Círculo y Polígono regular";
+      }
+      if (alignBtn) {
+        alignBtn.disabled = !canSlice;
+        alignBtn.title = canSlice
+          ? "Alinear rebanadas alternadas (arriba / abajo)"
+          : "Solo disponible para Círculo y Polígono regular";
+      }
+      state.view = { x: 0, y: 0, zoom: 1 };
+      clearInk();
+      loadFigurePieces(figId);
+    }
+
+    const figSel = document.getElementById("fig-selector");
+    FIGURES.forEach(f => {
+      const b = document.createElement("button");
+      b.className = "fig-pill";
+      b.dataset.fig = f.id;
+      b.innerHTML = `<span class="ico">${f.ico}</span><span>${f.name}</span>`;
+      b.addEventListener("click", () => selectFigure(f.id));
+      figSel.appendChild(b);
+    });
+
+    /* ---------- 50 PROBLEMAS REALES ---------- */
+    const PROBLEMS = [];
+    function addP(fig, unit, ans, text, expl, draw, tol = 0.05) {
+      PROBLEMS.push({ id: PROBLEMS.length + 1, fig, unit, ans, text, expl, draw, tol });
+    }
+    const drawSquare = (obj, l, u) => svg => {
+      const o = obj.toLowerCase();
+      if (o.includes("terraza")) {
+        // Terraza con piso de losetas y macetas en las esquinas
+        el("rect", { x: 185, y: 36, width: 190, height: 184, fill: "#fef3c7", stroke: "#b45309", "stroke-width": 5, rx: 6 }, svg);
+        for (let i = 1; i < 4; i++) {
+          el("line", { x1: 185 + i * 47.5, y1: 36, x2: 185 + i * 47.5, y2: 220, stroke: "#d97706", "stroke-width": 1.6 }, svg);
+          el("line", { x1: 185, y1: 36 + i * 46, x2: 375, y2: 36 + i * 46, stroke: "#d97706", "stroke-width": 1.6 }, svg);
+        }
+        // Macetas verdes en las esquinas
+        [[205, 56], [355, 56], [205, 200], [355, 200]].forEach(([cx, cy]) => {
+          el("circle", { cx, cy, r: 12, fill: "#92400e" }, svg);
+          el("circle", { cx, cy, r: 8, fill: "#16a34a" }, svg);
+        });
+        // Mesa exterior al centro
+        el("circle", { cx: 280, cy: 128, r: 22, fill: "#f8fafc", stroke: "#64748b", "stroke-width": 2.5 }, svg);
+        svgLabel(svg, 280, 132, "TERRAZA", "#78350f", 10);
+      } else if (o.includes("cuadro")) {
+        // Cuadro de pintura con marco de madera y paisaje
+        el("rect", { x: 182, y: 34, width: 196, height: 186, fill: "#78350f", stroke: "#451a03", "stroke-width": 4, rx: 4 }, svg);
+        el("rect", { x: 200, y: 52, width: 160, height: 150, fill: "#bae6fd", stroke: "#fde68a", "stroke-width": 2 }, svg);
+        el("circle", { cx: 325, cy: 86, r: 16, fill: "#facc15" }, svg);
+        el("polygon", { points: "200,175 250,115 295,175", fill: "#16a34a" }, svg);
+        el("polygon", { points: "255,175 310,105 360,175", fill: "#15803d" }, svg);
+        el("rect", { x: 200, y: 175, width: 160, height: 27, fill: "#4ade80" }, svg);
+        // Cuerda para colgar
+        el("polyline", { points: "235,34 280,14 325,34", fill: "none", stroke: "#64748b", "stroke-width": 2 }, svg);
+        el("circle", { cx: 280, cy: 14, r: 3.5, fill: "#334155" }, svg);
+      } else if (o.includes("baldosa")) {
+        // Baldosa cerámica con diseño geométrico
+        el("rect", { x: 190, y: 38, width: 180, height: 180, fill: "#f1f5f9", stroke: "#0284c7", "stroke-width": 5, rx: 4 }, svg);
+        el("polygon", { points: "280,50 358,128 280,206 202,128", fill: "#bae6fd", stroke: "#0369a1", "stroke-width": 2.5 }, svg);
+        el("circle", { cx: 280, cy: 128, r: 34, fill: "#0284c7", opacity: "0.25" }, svg);
+        el("circle", { cx: 280, cy: 128, r: 18, fill: "#0369a1" }, svg);
+        svgLabel(svg, 280, 132, "BALDOSA", "#ffffff", 9);
+      } else if (o.includes("patio")) {
+        // Patio escolar con portería, bancas y árboles
+        el("rect", { x: 185, y: 36, width: 190, height: 184, fill: "#cbd5e1", stroke: "#475569", "stroke-width": 5, rx: 6 }, svg);
+        // Cancha central marcada
+        el("rect", { x: 222, y: 66, width: 116, height: 124, fill: "none", stroke: "#ffffff", "stroke-width": 2.5 }, svg);
+        el("line", { x1: 222, y1: 128, x2: 338, y2: 128, stroke: "#ffffff", "stroke-width": 2.5 }, svg);
+        el("circle", { cx: 280, cy: 128, r: 16, fill: "none", stroke: "#ffffff", "stroke-width": 2.5 }, svg);
+        // Árboles en la esquina
+        el("circle", { cx: 204, cy: 56, r: 12, fill: "#16a34a" }, svg);
+        el("circle", { cx: 356, cy: 200, r: 12, fill: "#16a34a" }, svg);
+        // Bancas
+        el("rect", { x: 194, y: 112, width: 12, height: 34, fill: "#b45309", rx: 2 }, svg);
+        el("rect", { x: 354, y: 112, width: 12, height: 34, fill: "#b45309", rx: 2 }, svg);
+        svgLabel(svg, 280, 56, "PATIO ESCOLAR", "#0f172a", 10);
+      } else if (o.includes("jardín") || o.includes("jardin")) {
+        // Jardín visto en planta con césped, camino de piedras, flores y arbustos
+        el("rect", { x: 184, y: 36, width: 192, height: 184, fill: "#4ade80", stroke: "#14532d", "stroke-width": 5, rx: 6 }, svg);
+        el("rect", { x: 194, y: 46, width: 172, height: 164, fill: "#22c55e", opacity: "0.45", rx: 4 }, svg);
+        // Camino de piedras al centro
+        [[280, 64], [274, 96], [286, 128], [276, 160], [282, 192]].forEach(([cx, cy]) => {
+          el("ellipse", { cx, cy, rx: 14, ry: 9, fill: "#e2e8f0", stroke: "#64748b", "stroke-width": 1.6 }, svg);
+        });
+        // Arbustos en las esquinas
+        [[210, 62], [350, 62], [210, 194], [350, 194]].forEach(([cx, cy]) => {
+          el("circle", { cx, cy, r: 17, fill: "#15803d" }, svg);
+          el("circle", { cx: cx - 5, cy: cy - 4, r: 9, fill: "#16a34a" }, svg);
+        });
+        // Flores de colores
+        [[236, 98, "#f43f5e"], [224, 134, "#facc15"], [242, 164, "#c084fc"], [322, 92, "#facc15"], [336, 130, "#f43f5e"], [318, 162, "#38bdf8"]].forEach(([cx, cy, c]) => {
+          el("circle", { cx, cy, r: 7, fill: c }, svg);
+          el("circle", { cx, cy, r: 2.8, fill: "#fef08a" }, svg);
+        });
+      } else if (o.includes("mesa")) {
+        // Mesa de madera vista desde arriba con mantel individual y plato
+        el("rect", { x: 186, y: 38, width: 188, height: 180, fill: "#b45309", stroke: "#451a03", "stroke-width": 5, rx: 8 }, svg);
+        for (let y = 68; y < 210; y += 30) {
+          el("line", { x1: 188, y1: y, x2: 372, y2: y, stroke: "#92400e", "stroke-width": 1.8 }, svg);
+        }
+        el("rect", { x: 222, y: 74, width: 116, height: 108, fill: "#fef3c7", stroke: "#d97706", "stroke-width": 2, rx: 4 }, svg);
+        el("circle", { cx: 280, cy: 128, r: 26, fill: "#f8fafc", stroke: "#94a3b8", "stroke-width": 2 }, svg);
+        el("circle", { cx: 280, cy: 128, r: 14, fill: "#bae6fd" }, svg);
+      } else if (o.includes("cojín") || o.includes("cojin")) {
+        // Cojín textil con costuras, botones y patrón diagonal
+        el("rect", { x: 192, y: 40, width: 176, height: 176, fill: "#fbcfe8", stroke: "#be185d", "stroke-width": 5, rx: 22 }, svg);
+        el("rect", { x: 204, y: 52, width: 152, height: 152, fill: "none", stroke: "#db2777", "stroke-width": 2, "stroke-dasharray": "6 5", rx: 16 }, svg);
+        el("line", { x1: 214, y1: 62, x2: 346, y2: 194, stroke: "#f472b6", "stroke-width": 2 }, svg);
+        el("line", { x1: 346, y1: 62, x2: 214, y2: 194, stroke: "#f472b6", "stroke-width": 2 }, svg);
+        el("circle", { cx: 280, cy: 128, r: 10, fill: "#be185d" }, svg);
+        el("circle", { cx: 280, cy: 128, r: 4, fill: "#fdf2f8" }, svg);
+      } else {
+        el("rect", { x: 190, y: 38, width: 180, height: 180, fill: "#dcfce7", stroke: "#15803d", "stroke-width": 4, rx: 6 }, svg);
+      }
+      svgLabel(svg, 280, 245, `l = ${l} ${u}`, "#15803d", 17);
+    };
+    const drawRect = (obj, b, h, u) => svg => {
+      const o = obj.toLowerCase();
+      if (o.includes("cancha")) {
+        el("rect", { x: 115, y: 42, width: 330, height: 172, fill: "#16a34a", stroke: "#14532d", "stroke-width": 5, rx: 6 }, svg);
+        el("rect", { x: 130, y: 55, width: 300, height: 146, fill: "none", stroke: "#ffffff", "stroke-width": 3 }, svg);
+        el("line", { x1: 280, y1: 55, x2: 280, y2: 201, stroke: "#ffffff", "stroke-width": 3 }, svg);
+        el("circle", { cx: 280, cy: 128, r: 24, fill: "none", stroke: "#ffffff", "stroke-width": 3 }, svg);
+        el("rect", { x: 130, y: 98, width: 42, height: 60, fill: "none", stroke: "#ffffff", "stroke-width": 2.5 }, svg);
+        el("rect", { x: 388, y: 98, width: 42, height: 60, fill: "none", stroke: "#ffffff", "stroke-width": 2.5 }, svg);
+        svgLabel(svg, 280, 132, "CANCHA", "#ffffff", 11);
+      } else if (o.includes("pizarrón") || o.includes("pizarron")) {
+        el("rect", { x: 115, y: 44, width: 330, height: 168, fill: "#92400e", stroke: "#451a03", "stroke-width": 4, rx: 6 }, svg);
+        el("rect", { x: 130, y: 58, width: 300, height: 140, fill: "#065f46", stroke: "#a7f3d0", "stroke-width": 2 }, svg);
+        svgLabel(svg, 280, 118, "A = b · h", "#fef08a", 24);
+        svgLabel(svg, 280, 152, "PIZARRÓN", "#d1fae5", 13);
+        el("rect", { x: 185, y: 204, width: 190, height: 10, fill: "#b45309", rx: 2 }, svg);
+      } else if (o.includes("puerta")) {
+        el("rect", { x: 190, y: 30, width: 180, height: 192, fill: "#b45309", stroke: "#451a03", "stroke-width": 5, rx: 5 }, svg);
+        el("rect", { x: 210, y: 48, width: 140, height: 70, fill: "#d97706", stroke: "#78350f", "stroke-width": 3, rx: 3 }, svg);
+        el("rect", { x: 210, y: 132, width: 140, height: 72, fill: "#d97706", stroke: "#78350f", "stroke-width": 3, rx: 3 }, svg);
+        el("circle", { cx: 348, cy: 126, r: 7, fill: "#facc15", stroke: "#451a03", "stroke-width": 2 }, svg);
+        svgLabel(svg, 280, 88, "PUERTA", "#fef3c7", 12);
+      } else if (o.includes("huerta")) {
+        el("rect", { x: 125, y: 46, width: 310, height: 164, fill: "#92400e", stroke: "#451a03", "stroke-width": 5, rx: 6 }, svg);
+        for (let r = 0; r < 3; r++) {
+          const y = 70 + r * 46;
+          el("line", { x1: 145, y1: y + 12, x2: 415, y2: y + 12, stroke: "#78350f", "stroke-width": 8, "stroke-linecap": "round" }, svg);
+          for (let c = 0; c < 6; c++) {
+            el("circle", { cx: 165 + c * 46, cy: y + 4, r: 10, fill: "#22c55e", stroke: "#15803d", "stroke-width": 2 }, svg);
+          }
+        }
+        svgLabel(svg, 280, 62, "HUERTA", "#fef3c7", 11);
+      } else if (o.includes("pantalla")) {
+        el("rect", { x: 125, y: 40, width: 310, height: 160, fill: "#0f172a", stroke: "#334155", "stroke-width": 6, rx: 8 }, svg);
+        el("rect", { x: 140, y: 54, width: 280, height: 132, fill: "#1e3a8a", rx: 3 }, svg);
+        el("rect", { x: 255, y: 200, width: 50, height: 14, fill: "#334155" }, svg);
+        el("rect", { x: 215, y: 212, width: 130, height: 8, fill: "#475569", rx: 4 }, svg);
+        svgLabel(svg, 280, 126, "PANTALLA", "#93c5fd", 16);
+      } else if (o.includes("cartel")) {
+        // Cartel con marco, encabezados y estrellas decorativas
+        el("rect", { x: 120, y: 38, width: 320, height: 176, fill: "#fff7ed", stroke: "#ea580c", "stroke-width": 6, rx: 8 }, svg);
+        el("rect", { x: 136, y: 54, width: 288, height: 42, fill: "#f97316", rx: 4 }, svg);
+        svgLabel(svg, 280, 82, "AVISO", "#ffffff", 20);
+        el("line", { x1: 160, y1: 124, x2: 400, y2: 124, stroke: "#fdba74", "stroke-width": 8, "stroke-linecap": "round" }, svg);
+        el("line", { x1: 160, y1: 154, x2: 360, y2: 154, stroke: "#fdba74", "stroke-width": 8, "stroke-linecap": "round" }, svg);
+        el("line", { x1: 160, y1: 184, x2: 310, y2: 184, stroke: "#fed7aa", "stroke-width": 8, "stroke-linecap": "round" }, svg);
+        el("circle", { cx: 382, cy: 170, r: 18, fill: "#facc15", stroke: "#ca8a04", "stroke-width": 2 }, svg);
+      } else if (o.includes("salón") || o.includes("salon")) {
+        // Salón visto en planta: pizarrón arriba, escritorio y pupitres
+        el("rect", { x: 120, y: 40, width: 320, height: 176, fill: "#f1f5f9", stroke: "#334155", "stroke-width": 5, rx: 6 }, svg);
+        el("rect", { x: 195, y: 44, width: 170, height: 10, fill: "#065f46" }, svg);
+        el("rect", { x: 245, y: 62, width: 70, height: 18, fill: "#b45309", rx: 3 }, svg);
+        for (let r = 0; r < 2; r++) {
+          for (let c = 0; c < 3; c++) {
+            const x = 156 + c * 92, y = 104 + r * 52;
+            el("rect", { x, y, width: 58, height: 24, fill: "#38bdf8", stroke: "#0369a1", "stroke-width": 2, rx: 3 }, svg);
+            el("rect", { x: x + 16, y: y + 26, width: 26, height: 10, fill: "#64748b", rx: 2 }, svg);
+          }
+        }
+      } else {
+        el("rect", { x: 130, y: 50, width: 300, height: 160, fill: "#dbeafe", stroke: "#1d4ed8", "stroke-width": 4, rx: 6 }, svg);
+        svgLabel(svg, 280, 136, obj.toUpperCase(), "#1e3a8a", 14);
+      }
+      svgLabel(svg, 280, 240, `b = ${b} ${u}`, "#1d4ed8", 18);
+      svgLabel(svg, 72, 136, `h = ${h} ${u}`, "#1d4ed8", 17);
+    };
+    const drawTri = (obj, b, h, u) => svg => {
+      const o = obj.toLowerCase();
+      let apexX = 280, topY = 42, baseY = 210;
+      if (o.includes("vela")) {
+        apexX = 220; topY = 38; baseY = 202;
+        el("rect", { x: 210, y: 28, width: 10, height: 192, fill: "#78350f" }, svg);
+        el("polygon", { points: "220,38 400,202 220,202", fill: "#fef9c3", stroke: "#ca8a04", "stroke-width": 4 }, svg);
+        el("path", { d: "M 160 206 L 420 206 L 390 226 L 190 226 Z", fill: "#0284c7" }, svg);
+        svgLabel(svg, 285, 165, "VELA", "#92400e", 13);
+      } else if (o.includes("banderín") || o.includes("banderin")) {
+        apexX = 280; topY = 44; baseY = 208;
+        // Cuerda superior y banderín triangular con franjas
+        el("line", { x1: 110, y1: 208, x2: 450, y2: 208, stroke: "#475569", "stroke-width": 4 }, svg);
+        el("polygon", { points: "145,208 415,208 280,44", fill: "#fef08a", stroke: "#dc2626", "stroke-width": 4, "stroke-linejoin": "round" }, svg);
+        el("polygon", { points: "185,208 375,208 280,92", fill: "#fca5a5", opacity: "0.45" }, svg);
+        el("circle", { cx: 145, cy: 208, r: 6, fill: "#0f172a" }, svg);
+        el("circle", { cx: 415, cy: 208, r: 6, fill: "#0f172a" }, svg);
+      } else if (o.includes("techo")) {
+        apexX = 280; topY = 42; baseY = 208;
+        el("polygon", { points: "130,208 430,208 280,42", fill: "#fca5a5", stroke: "#b91c1c", "stroke-width": 5, "stroke-linejoin": "round" }, svg);
+        for (let y = 90; y < 200; y += 28) {
+          const half = ((y - 42) / 166) * 150;
+          el("line", { x1: 280 - half, y1: y, x2: 280 + half, y2: y, stroke: "#b91c1c", "stroke-width": 1.6, opacity: "0.5" }, svg);
+        }
+      } else if (o.includes("escuadra")) {
+        apexX = 160; topY = 46; baseY = 208;
+        el("polygon", { points: "160,46 400,208 160,208", fill: "#e0f2fe", stroke: "#0284c7", "stroke-width": 4 }, svg);
+        el("polygon", { points: "192,102 316,184 192,184", fill: "#f8fafc", stroke: "#0284c7", "stroke-width": 2.5 }, svg);
+      } else if (o.includes("señalamiento") || o.includes("senalamiento")) {
+        apexX = 280; topY = 38; baseY = 210;
+        el("polygon", { points: "140,210 420,210 280,38", fill: "#facc15", stroke: "#dc2626", "stroke-width": 8, "stroke-linejoin": "round" }, svg);
+        svgLabel(svg, 280, 178, "!", "#0f172a", 64);
+      } else if (o.includes("rebanada")) {
+        apexX = 280; topY = 40; baseY = 205;
+        el("polygon", { points: "155,205 405,205 280,40", fill: "#fde047", stroke: "#d97706", "stroke-width": 4 }, svg);
+        el("rect", { x: 155, y: 194, width: 250, height: 16, fill: "#b45309", rx: 6 }, svg);
+        [[250, 145], [305, 155], [280, 108], [220, 176], [338, 176]].forEach(([cx, cy]) => {
+          el("circle", { cx, cy, r: 10, fill: "#dc2626" }, svg);
+        });
+      } else {
+        apexX = 280; topY = 45; baseY = 210;
+        el("polygon", { points: "140,210 420,210 280,45", fill: "#fef9c3", stroke: "#ca8a04", "stroke-width": 4 }, svg);
+        svgLabel(svg, 280, 178, obj.toUpperCase(), "#a16207", 12);
+      }
+      el("line", { x1: apexX, y1: topY, x2: apexX, y2: baseY, stroke: "#dc2626", "stroke-width": 2.8, "stroke-dasharray": "6 4" }, svg);
+      svgLabel(svg, 280, 240, `b = ${b} ${u}`, "#ca8a04", 18);
+      svgLabel(svg, apexX + 58, Math.round((topY + baseY) / 2), `h = ${h} ${u}`, "#dc2626", 17);
+    };
+    const drawPara = (obj, b, h, u) => svg => {
+      const o = obj.toLowerCase();
+      if (o.includes("terreno") || o.includes("solar")) {
+        // Terreno/solar con cerca de madera, césped y árboles
+        el("polygon", { points: "160,55 440,55 390,205 110,205", fill: "#86efac", stroke: "#15803d", "stroke-width": 5 }, svg);
+        el("polygon", { points: "172,65 426,65 380,195 126,195", fill: "#4ade80", opacity: "0.45" }, svg);
+        [[185, 110], [375, 150], [290, 95]].forEach(([cx, cy]) => {
+          el("circle", { cx, cy, r: 14, fill: "#166534" }, svg);
+          el("circle", { cx: cx - 4, cy: cy - 3, r: 8, fill: "#16a34a" }, svg);
+        });
+        el("line", { x1: 110, y1: 205, x2: 390, y2: 205, stroke: "#78350f", "stroke-width": 6, "stroke-dasharray": "12 10" }, svg);
+      } else if (o.includes("rampa")) {
+        // Rampa de acceso con franjas amarillas y barandal
+        el("polygon", { points: "155,62 445,62 395,204 105,204", fill: "#94a3b8", stroke: "#334155", "stroke-width": 5 }, svg);
+        for (let i = 0; i < 6; i++) {
+          const x = 150 + i * 44;
+          el("line", { x1: x, y1: 72, x2: x - 44, y2: 194, stroke: "#facc15", "stroke-width": 4, opacity: "0.8" }, svg);
+        }
+        el("line", { x1: 155, y1: 62, x2: 105, y2: 204, stroke: "#0f172a", "stroke-width": 6 }, svg);
+      } else if (o.includes("mosaico")) {
+        // Mosaico decorativo con patrón diagonal de azulejos
+        el("polygon", { points: "160,55 440,55 390,205 110,205", fill: "#e0f2fe", stroke: "#0284c7", "stroke-width": 5 }, svg);
+        el("polygon", { points: "230,55 370,55 320,205 180,205", fill: "#bae6fd", opacity: "0.7" }, svg);
+        el("line", { x1: 160, y1: 55, x2: 390, y2: 205, stroke: "#0369a1", "stroke-width": 2.5 }, svg);
+        el("line", { x1: 440, y1: 55, x2: 110, y2: 205, stroke: "#0369a1", "stroke-width": 2.5 }, svg);
+        el("circle", { cx: 275, cy: 130, r: 22, fill: "#0284c7" }, svg);
+      } else if (o.includes("placa")) {
+        // Placa metálica con remaches en las esquinas
+        el("polygon", { points: "160,58 440,58 390,202 110,202", fill: "#cbd5e1", stroke: "#475569", "stroke-width": 5 }, svg);
+        [[176, 72], [418, 72], [134, 188], [376, 188]].forEach(([cx, cy]) => {
+          el("circle", { cx, cy, r: 6, fill: "#334155", stroke: "#f8fafc", "stroke-width": 1.5 }, svg);
+        });
+        el("line", { x1: 205, y1: 112, x2: 365, y2: 112, stroke: "#64748b", "stroke-width": 6, "stroke-linecap": "round" }, svg);
+        el("line", { x1: 195, y1: 146, x2: 325, y2: 146, stroke: "#64748b", "stroke-width": 5, "stroke-linecap": "round" }, svg);
+      } else if (o.includes("adorno")) {
+        // Adorno colorido con franjas geométricas
+        el("polygon", { points: "160,55 440,55 390,205 110,205", fill: "#fef3c7", stroke: "#d97706", "stroke-width": 5 }, svg);
+        el("polygon", { points: "200,55 290,55 240,205 150,205", fill: "#f472b6", opacity: "0.7" }, svg);
+        el("polygon", { points: "300,55 390,55 340,205 250,205", fill: "#38bdf8", opacity: "0.7" }, svg);
+      } else {
+        el("polygon", { points: "160,60 440,60 390,210 110,210", fill: "#e0e7ff", stroke: "#4338ca", "stroke-width": 4 }, svg);
+      }
+      el("line", { x1: 160, y1: 55, x2: 160, y2: 205, stroke: "#dc2626", "stroke-width": 2.8, "stroke-dasharray": "5 4" }, svg);
+      svgLabel(svg, 250, 236, `b = ${b} ${u}`, "#4338ca", 17);
+      svgLabel(svg, 212, 138, `h = ${h} ${u}`, "#dc2626", 16);
+    };
+    const drawTrap = (obj, B, b, h, u) => svg => {
+      const o = obj.toLowerCase();
+      if (o.includes("parcela")) {
+        // Parcela con surcos de cultivo
+        el("polygon", { points: "180,52 380,52 448,204 112,204", fill: "#a16207", stroke: "#451a03", "stroke-width": 5 }, svg);
+        for (let i = 0; i < 4; i++) {
+          const y = 84 + i * 32;
+          const half = 100 + ((y - 52) / 152) * 62;
+          el("line", { x1: 280 - half + 12, y1: y, x2: 280 + half - 12, y2: y, stroke: "#22c55e", "stroke-width": 7, "stroke-dasharray": "10 10", "stroke-linecap": "round" }, svg);
+        }
+      } else if (o.includes("repisa")) {
+        // Repisa de madera con vetas y libros encima
+        el("polygon", { points: "180,65 380,65 445,198 115,198", fill: "#d97706", stroke: "#78350f", "stroke-width": 5 }, svg);
+        for (let y = 92; y < 190; y += 26) {
+          const half = 98 + ((y - 65) / 133) * 62;
+          el("line", { x1: 280 - half + 8, y1: y, x2: 280 + half - 8, y2: y, stroke: "#92400e", "stroke-width": 2 }, svg);
+        }
+        el("rect", { x: 225, y: 80, width: 22, height: 64, fill: "#2563eb", stroke: "#1e3a8a", "stroke-width": 2, rx: 2 }, svg);
+        el("rect", { x: 249, y: 88, width: 18, height: 56, fill: "#dc2626", stroke: "#7f1d1d", "stroke-width": 2, rx: 2 }, svg);
+        el("rect", { x: 269, y: 76, width: 24, height: 68, fill: "#16a34a", stroke: "#14532d", "stroke-width": 2, rx: 2 }, svg);
+      } else if (o.includes("ventana")) {
+        // Ventana trapezoidal con cielo, nubes y crucetas
+        el("polygon", { points: "180,52 380,52 446,204 114,204", fill: "#bae6fd", stroke: "#334155", "stroke-width": 7 }, svg);
+        el("circle", { cx: 342, cy: 96, r: 16, fill: "#fde047" }, svg);
+        el("line", { x1: 280, y1: 52, x2: 280, y2: 204, stroke: "#334155", "stroke-width": 4 }, svg);
+        el("line", { x1: 147, y1: 128, x2: 413, y2: 128, stroke: "#334155", "stroke-width": 4 }, svg);
+      } else if (o.includes("muro")) {
+        // Muro de ladrillos en hiladas
+        el("polygon", { points: "180,52 380,52 446,204 114,204", fill: "#fca5a5", stroke: "#7f1d1d", "stroke-width": 5 }, svg);
+        for (let r = 0; r < 5; r++) {
+          const y = 78 + r * 26;
+          const half = 98 + ((y - 52) / 152) * 64;
+          el("line", { x1: 280 - half + 4, y1: y, x2: 280 + half - 4, y2: y, stroke: "#991b1b", "stroke-width": 2 }, svg);
+        }
+      } else if (o.includes("maceta")) {
+        // Maceta de barro con flor arriba
+        el("polygon", { points: "185,84 375,84 422,204 138,204", fill: "#c2410c", stroke: "#7c2d12", "stroke-width": 5 }, svg);
+        el("rect", { x: 170, y: 66, width: 220, height: 22, fill: "#ea580c", stroke: "#7c2d12", "stroke-width": 4, rx: 4 }, svg);
+        el("line", { x1: 280, y1: 66, x2: 280, y2: 28, stroke: "#15803d", "stroke-width": 5 }, svg);
+        el("circle", { cx: 280, cy: 26, r: 12, fill: "#facc15" }, svg);
+      } else if (o.includes("jardinera")) {
+        // Jardinera de piedra con césped y flores
+        el("polygon", { points: "180,76 380,76 440,204 120,204", fill: "#94a3b8", stroke: "#334155", "stroke-width": 5 }, svg);
+        el("polygon", { points: "194,88 366,88 416,120 144,120", fill: "#4ade80" }, svg);
+        [[235, 92, "#f43f5e"], [280, 86, "#facc15"], [325, 94, "#c084fc"]].forEach(([cx, cy, c]) => {
+          el("circle", { cx, cy, r: 9, fill: c }, svg);
+        });
+      } else {
+        el("polygon", { points: "180,55 380,55 445,205 115,205", fill: "#f3e8ff", stroke: "#7e22ce", "stroke-width": 4 }, svg);
+      }
+      el("line", { x1: 180, y1: 55, x2: 180, y2: 205, stroke: "#dc2626", "stroke-width": 2.8, "stroke-dasharray": "5 4" }, svg);
+      svgLabel(svg, 280, 42, `b = ${b} ${u}`, "#7e22ce", 16);
+      svgLabel(svg, 280, 234, `B = ${B} ${u}`, "#7e22ce", 16);
+      svgLabel(svg, 234, 138, `h = ${h} ${u}`, "#dc2626", 15);
+    };
+    const drawRhomb = (obj, D, d, u) => svg => {
+      const o = obj.toLowerCase();
+      if (o.includes("papalote")) {
+        // Papalote con cola de moños de colores
+        el("path", { d: "M 280 220 Q 320 238 355 215 T 430 230", fill: "none", stroke: "#475569", "stroke-width": 3 }, svg);
+        [[335, 226, "#ef4444"], [382, 220, "#3b82f6"], [418, 228, "#facc15"]].forEach(([cx, cy, c]) => {
+          el("polygon", { points: `${cx},${cy} ${cx - 8},${cy - 6} ${cx - 8},${cy + 6}`, fill: c }, svg);
+          el("polygon", { points: `${cx},${cy} ${cx + 8},${cy - 6} ${cx + 8},${cy + 6}`, fill: c }, svg);
+        });
+        el("polygon", { points: "280,28 418,124 280,220 142,124", fill: "#fef08a", stroke: "#dc2626", "stroke-width": 4 }, svg);
+        el("polygon", { points: "280,28 418,124 280,124", fill: "#ef4444", opacity: "0.75" }, svg);
+        el("polygon", { points: "142,124 280,124 280,220", fill: "#3b82f6", opacity: "0.75" }, svg);
+      } else if (o.includes("vitral")) {
+        // Vitral multicolor con marco emplomado
+        el("polygon", { points: "280,28 424,126 280,224 136,126", fill: "#1e293b", stroke: "#0f172a", "stroke-width": 5 }, svg);
+        el("polygon", { points: "280,38 410,126 280,126", fill: "#38bdf8" }, svg);
+        el("polygon", { points: "150,126 280,38 280,126", fill: "#f472b6" }, svg);
+        el("polygon", { points: "150,126 280,126 280,214", fill: "#4ade80" }, svg);
+        el("polygon", { points: "280,126 410,126 280,214", fill: "#facc15" }, svg);
+      } else if (o.includes("loseta")) {
+        // Loseta cerámica romboidal con bisel y adorno central
+        el("polygon", { points: "280,30 426,126 280,222 134,126", fill: "#f1f5f9", stroke: "#0284c7", "stroke-width": 5 }, svg);
+        el("polygon", { points: "280,58 384,126 280,194 176,126", fill: "#bae6fd", stroke: "#0369a1", "stroke-width": 2.5 }, svg);
+        el("circle", { cx: 280, cy: 126, r: 22, fill: "#0284c7" }, svg);
+      } else if (o.includes("emblema")) {
+        // Emblema metálico con estrella al centro
+        el("polygon", { points: "280,28 422,126 280,224 138,126", fill: "#1e3a8a", stroke: "#facc15", "stroke-width": 7 }, svg);
+        svgLabel(svg, 280, 142, "★", "#facc15", 64);
+      } else if (o.includes("pista")) {
+        // Pista deportiva con líneas blancas marcadas
+        el("polygon", { points: "280,30 434,126 280,222 126,126", fill: "#fb923c", stroke: "#9a3412", "stroke-width": 5 }, svg);
+        el("polygon", { points: "280,50 404,126 280,202 156,126", fill: "none", stroke: "#ffffff", "stroke-width": 3 }, svg);
+        el("circle", { cx: 280, cy: 126, r: 24, fill: "none", stroke: "#ffffff", "stroke-width": 3 }, svg);
+      } else if (o.includes("espejo")) {
+        // Espejo decorativo con brillo diagonal
+        el("polygon", { points: "280,28 418,126 280,224 142,126", fill: "#e0f2fe", stroke: "#64748b", "stroke-width": 8 }, svg);
+        el("polygon", { points: "235,88 265,68 320,165 290,185", fill: "#ffffff", opacity: "0.7" }, svg);
+      } else {
+        el("polygon", { points: "280,30 430,130 280,230 130,130", fill: "#ffedd5", stroke: "#c2410c", "stroke-width": 4 }, svg);
+      }
+      el("line", { x1: 136, y1: 126, x2: 424, y2: 126, stroke: "#dc2626", "stroke-width": 2.4, "stroke-dasharray": "5 4" }, svg);
+      el("line", { x1: 280, y1: 30, x2: 280, y2: 222, stroke: "#2563eb", "stroke-width": 2.4, "stroke-dasharray": "5 4" }, svg);
+      svgLabel(svg, 355, 114, `D = ${D} ${u}`, "#dc2626", 15);
+      svgLabel(svg, 224, 80, `d = ${d} ${u}`, "#2563eb", 15);
+    };
+    const drawCirc = (obj, r, u) => svg => {
+      const o = obj.toLowerCase();
+      if (o.includes("pizza")) {
+        el("circle", { cx: 280, cy: 128, r: 92, fill: "#b45309" }, svg);
+        el("circle", { cx: 280, cy: 128, r: 78, fill: "#fde047", stroke: "#d97706", "stroke-width": 2 }, svg);
+        for (let i = 0; i < 4; i++) {
+          const a = (i * Math.PI) / 4;
+          el("line", { x1: 280 - Math.cos(a) * 78, y1: 128 - Math.sin(a) * 78, x2: 280 + Math.cos(a) * 78, y2: 128 + Math.sin(a) * 78, stroke: "#b45309", "stroke-width": 2 }, svg);
+        }
+        [[250, 95], [315, 95], [240, 145], [320, 145], [280, 168], [280, 82]].forEach(([cx, cy]) => {
+          el("circle", { cx, cy, r: 9, fill: "#dc2626" }, svg);
+        });
+      } else if (o.includes("reloj")) {
+        el("circle", { cx: 280, cy: 128, r: 90, fill: "#f8fafc", stroke: "#0f172a", "stroke-width": 6 }, svg);
+        el("line", { x1: 280, y1: 128, x2: 280, y2: 68, stroke: "#0f172a", "stroke-width": 4, "stroke-linecap": "round" }, svg);
+        el("line", { x1: 280, y1: 128, x2: 332, y2: 128, stroke: "#0f172a", "stroke-width": 3, "stroke-linecap": "round" }, svg);
+        svgLabel(svg, 280, 56, "12", "#0f172a", 14);
+        svgLabel(svg, 280, 206, "6", "#0f172a", 14);
+        svgLabel(svg, 204, 134, "9", "#0f172a", 14);
+        svgLabel(svg, 356, 134, "3", "#0f172a", 14);
+      } else if (o.includes("fuente")) {
+        el("circle", { cx: 280, cy: 128, r: 90, fill: "#cbd5e1", stroke: "#475569", "stroke-width": 6 }, svg);
+        el("circle", { cx: 280, cy: 128, r: 74, fill: "#38bdf8", stroke: "#0284c7", "stroke-width": 2 }, svg);
+        el("circle", { cx: 280, cy: 128, r: 50, fill: "none", stroke: "#e0f2fe", "stroke-width": 2, "stroke-dasharray": "8 6" }, svg);
+        el("circle", { cx: 280, cy: 128, r: 24, fill: "#94a3b8", stroke: "#475569", "stroke-width": 2 }, svg);
+        el("circle", { cx: 280, cy: 128, r: 10, fill: "#e0f2fe" }, svg);
+      } else if (o.includes("glorieta")) {
+        el("circle", { cx: 280, cy: 128, r: 90, fill: "#64748b", stroke: "#334155", "stroke-width": 5 }, svg);
+        el("circle", { cx: 280, cy: 128, r: 62, fill: "#4ade80", stroke: "#15803d", "stroke-width": 3 }, svg);
+        el("circle", { cx: 280, cy: 128, r: 20, fill: "#facc15", stroke: "#b45309", "stroke-width": 2.5 }, svg);
+      } else if (o.includes("plato")) {
+        el("circle", { cx: 280, cy: 128, r: 90, fill: "#f8fafc", stroke: "#cbd5e1", "stroke-width": 5 }, svg);
+        el("circle", { cx: 280, cy: 128, r: 66, fill: "#f1f5f9", stroke: "#38bdf8", "stroke-width": 2.5 }, svg);
+      } else if (o.includes("tapete")) {
+        el("circle", { cx: 280, cy: 128, r: 90, fill: "#fee2e2", stroke: "#991b1b", "stroke-width": 5 }, svg);
+        el("circle", { cx: 280, cy: 128, r: 68, fill: "#fca5a5", stroke: "#b91c1c", "stroke-width": 2, "stroke-dasharray": "6 4" }, svg);
+        el("circle", { cx: 280, cy: 128, r: 38, fill: "#fef3c7", stroke: "#d97706", "stroke-width": 2 }, svg);
+      } else {
+        el("circle", { cx: 280, cy: 128, r: 88, fill: "#cffafe", stroke: "#0891b2", "stroke-width": 4 }, svg);
+      }
+      el("line", { x1: 280, y1: 128, x2: 368, y2: 128, stroke: "#dc2626", "stroke-width": 3.5 }, svg);
+      svgLabel(svg, 324, 115, `r = ${r} ${u}`, "#dc2626", 17);
+    };
+    const drawPoly = (obj, n, l, ap, u) => svg => {
+      const o = obj.toLowerCase();
+      const pts = [];
+      for (let i = 0; i < n; i++) {
+        const a = (i / n) * Math.PI * 2 - Math.PI / 2;
+        pts.push([280 + Math.cos(a) * 86, 125 + Math.sin(a) * 86]);
+      }
+      const ptsStr = pts.map(p => p.join(",")).join(" ");
+      if (o.includes("kiosco")) {
+        // Kiosco visto en planta con techo de gajos y centro
+        el("polygon", { points: ptsStr, fill: "#fecaca", stroke: "#991b1b", "stroke-width": 5 }, svg);
+        pts.forEach(p => el("line", { x1: 280, y1: 125, x2: p[0], y2: p[1], stroke: "#b91c1c", "stroke-width": 2 }, svg));
+        el("circle", { cx: 280, cy: 125, r: 16, fill: "#facc15", stroke: "#991b1b", "stroke-width": 2.5 }, svg);
+      } else if (o.includes("mesa")) {
+        // Mesa poligonal de madera con centro de mesa
+        el("polygon", { points: ptsStr, fill: "#b45309", stroke: "#451a03", "stroke-width": 6 }, svg);
+        el("circle", { cx: 280, cy: 125, r: 30, fill: "#fef3c7", stroke: "#d97706", "stroke-width": 2 }, svg);
+        el("circle", { cx: 280, cy: 125, r: 11, fill: "#38bdf8" }, svg);
+      } else if (o.includes("señal") || o.includes("senal")) {
+        // Señal octagonal tipo ALTO
+        el("polygon", { points: ptsStr, fill: "#dc2626", stroke: "#ffffff", "stroke-width": 5 }, svg);
+        svgLabel(svg, 280, 134, "ALTO", "#ffffff", 26);
+      } else if (o.includes("plaza")) {
+        // Plaza cívica con fuente y áreas verdes
+        el("polygon", { points: ptsStr, fill: "#cbd5e1", stroke: "#475569", "stroke-width": 5 }, svg);
+        el("circle", { cx: 280, cy: 125, r: 44, fill: "#4ade80", stroke: "#15803d", "stroke-width": 2 }, svg);
+        el("circle", { cx: 280, cy: 125, r: 22, fill: "#38bdf8", stroke: "#0284c7", "stroke-width": 2 }, svg);
+      } else if (o.includes("adorno")) {
+        // Adorno estrella poligonal
+        el("polygon", { points: ptsStr, fill: "#e9d5ff", stroke: "#7e22ce", "stroke-width": 5 }, svg);
+        pts.forEach(p => el("line", { x1: 280, y1: 125, x2: p[0], y2: p[1], stroke: "#a855f7", "stroke-width": 2 }, svg));
+        el("circle", { cx: 280, cy: 125, r: 12, fill: "#facc15" }, svg);
+      } else {
+        el("polygon", { points: ptsStr, fill: "#dcfce7", stroke: "#15803d", "stroke-width": 4 }, svg);
+      }
+      el("line", { x1: 280, y1: 125, x2: 280, y2: 200, stroke: "#dc2626", "stroke-width": 3, "stroke-dasharray": "4 4" }, svg);
+      svgLabel(svg, 326, 168, `a = ${ap} ${u}`, "#dc2626", 15);
+      svgLabel(svg, 280, 242, `${n} lados · l = ${l} ${u}`, "#15803d", 15);
+    };
+
+    [["una terraza", 6, "m", false], ["un cuadro", 45, "cm", false], ["una baldosa", 4, "m", true], ["un patio escolar", 12, "m", false], ["una mesa", 9, "dm", true], ["un cojín", 40, "cm", false], ["un jardín", 8, "m", true]].forEach(([o, l, u, inv]) =>
+      inv
+        ? addP("Cuadrado", u, l, `El área de ${o} con forma cuadrada es de ${l * l} ${u}². ¿Cuánto mide cada lado (l)?`, m(`<var>l</var> = √<var>A</var> = √${l * l} = <b>${l} ${u}</b>`), drawSquare(o, "?", u))
+        : addP("Cuadrado", `${u}²`, l * l, `Se desea cubrir ${o} de forma cuadrada que mide ${l} ${u} de lado. ¿Cuál es su área?`, m(`<var>A</var> = <var>l</var><sup>2</sup> = ${l} × ${l} = <b>${l * l} ${u}²</b>`), drawSquare(o, l, u)));
+    [["una cancha", 28, 15, "m", false], ["un pizarrón", 24, 12, "dm", true], ["una puerta", 20, 9, "dm", false], ["una huerta", 14, 8, "m", true], ["un cartel", 18, 10, "dm", false], ["un salón", 11, 7, "m", true], ["una pantalla", 16, 9, "dm", false]].forEach(([o, b, h, u, inv]) =>
+      inv
+        ? addP("Rectángulo", u, h, `El área de ${o} rectangular es de ${b * h} ${u}² y su base mide ${b} ${u}. ¿Cuánto mide su altura (h)?`, m(`<var>h</var> = ${frac(`<var>A</var>`, `<var>b</var>`)} = ${frac(`${b * h}`, `${b}`)} = <b>${h} ${u}</b>`), drawRect(o, b, "?", u))
+        : addP("Rectángulo", `${u}²`, b * h, `Calcula el área de ${o} rectangular de ${b} ${u} de base por ${h} ${u} de altura.`, m(`<var>A</var> = <var>b</var> · <var>h</var> = ${b} × ${h} = <b>${b * h} ${u}²</b>`), drawRect(o, b, h, u)));
+    [["una vela", 10, 6, "m", false], ["un banderín", 16, 9, "cm", true], ["un techo", 14, 5, "m", false], ["una escuadra", 20, 12, "cm", true], ["un señalamiento", 8, 7, "dm", false], ["una rebanada", 12, 10, "cm", true], ["una lona", 9, 6, "m", false]].forEach(([o, b, h, u, inv]) =>
+      inv
+        ? addP("Triángulo", u, h, `El área de ${o} triangular es de ${(b * h) / 2} ${u}² y su base mide ${b} ${u}. ¿Cuál es su altura (h)?`, m(`<var>h</var> = ${frac(`2 · <var>A</var>`, `<var>b</var>`)} = ${frac(`2 × ${(b * h) / 2}`, `${b}`)} = <b>${h} ${u}</b>`), drawTri(o, b, "?", u))
+        : addP("Triángulo", `${u}²`, (b * h) / 2, `Calcula el área de ${o} con forma triangular de base ${b} ${u} y altura ${h} ${u}.`, m(`<var>A</var> = ${frac(`<var>b</var> · <var>h</var>`, `2`)} = ${frac(`${b} × ${h}`, `2`)} = <b>${(b * h) / 2} ${u}²</b>`), drawTri(o, b, h, u)));
+    [["un terreno", 15, 8, "m", false], ["una rampa", 12, 4, "m", true], ["un mosaico", 22, 10, "cm", false], ["una placa", 18, 9, "cm", true], ["un adorno", 14, 6, "dm", false], ["un solar", 25, 11, "m", true]].forEach(([o, b, h, u, inv]) =>
+      inv
+        ? addP("Paralelogramo", u, h, `El área de ${o} en forma de paralelogramo es de ${b * h} ${u}² y su base mide ${b} ${u}. ¿Cuánto mide su altura (h)?`, m(`<var>h</var> = ${frac(`<var>A</var>`, `<var>b</var>`)} = ${frac(`${b * h}`, `${b}`)} = <b>${h} ${u}</b>`), drawPara(o, b, "?", u))
+        : addP("Paralelogramo", `${u}²`, b * h, `Un espacio para ${o} tiene forma de paralelogramo con base ${b} ${u} y altura ${h} ${u}. ¿Cuál es su área?`, m(`<var>A</var> = <var>b</var> · <var>h</var> = ${b} × ${h} = <b>${b * h} ${u}²</b>`), drawPara(o, b, h, u)));
+    [["una parcela", 14, 8, 6, "m", false], ["una repisa", 20, 12, 5, "cm", true], ["una ventana", 10, 6, 4, "dm", false], ["un muro", 18, 10, 7, "m", true], ["una maceta", 16, 10, 6, "cm", false], ["una jardinera", 12, 8, 5, "m", true]].forEach(([o, B, b, h, u, inv]) => {
+      const a = ((B + b) * h) / 2;
+      inv
+        ? addP("Trapecio", u, h, `El área de ${o} en forma de trapecio es de ${a} ${u}², con base mayor ${B} ${u} y base menor ${b} ${u}. ¿Cuál es su altura (h)?`, m(`<var>h</var> = ${frac(`2 · <var>A</var>`, `<var>B</var> + <var>b</var>`)} = ${frac(`2 × ${a}`, `${B} + ${b}`)} = <b>${h} ${u}</b>`), drawTrap(o, B, b, "?", u))
+        : addP("Trapecio", `${u}²`, a, `Calcula el área de ${o} en forma de trapecio con base mayor ${B} ${u}, base menor ${b} ${u} y altura ${h} ${u}.`, m(`<var>A</var> = ${frac(`(<var>B</var> + <var>b</var>) · <var>h</var>`, `2`)} = ${frac(`(${B} + ${b}) × ${h}`, `2`)} = <b>${a} ${u}²</b>`), drawTrap(o, B, b, h, u));
+    });
+    [["un papalote", 12, 8, "dm", false], ["un vitral", 16, 10, "cm", true], ["una loseta", 20, 14, "cm", false], ["un emblema", 10, 6, "dm", true], ["una pista", 18, 12, "m", false], ["un espejo", 14, 9, "dm", true]].forEach(([o, D, d, u, inv]) => {
+      const a = (D * d) / 2;
+      inv
+        ? addP("Rombo", u, d, `El área de ${o} en forma de rombo es de ${a} ${u}² y su diagonal mayor mide ${D} ${u}. ¿Cuánto mide su diagonal menor (d)?`, m(`<var>d</var> = ${frac(`2 · <var>A</var>`, `<var>D</var>`)} = ${frac(`2 × ${a}`, `${D}`)} = <b>${d} ${u}</b>`), drawRhomb(o, D, "?", u))
+        : addP("Rombo", `${u}²`, a, `Calcula el área de ${o} con forma de rombo cuyas diagonales miden ${D} ${u} y ${d} ${u}.`, m(`<var>A</var> = ${frac(`<var>D</var> · <var>d</var>`, `2`)} = ${frac(`${D} × ${d}`, `2`)} = <b>${a} ${u}²</b>`), drawRhomb(o, D, d, u));
+    });
+    [["una pizza", 15, "cm", false], ["una glorieta", 10, "m", true], ["un plato", 12, "cm", false], ["una fuente", 4, "m", true], ["un reloj", 9, "cm", false], ["un tapete", 5, "m", true]].forEach(([o, r, u, inv]) => {
+      const a = Number((3.1416 * r * r).toFixed(2));
+      inv
+        ? addP("Círculo", u, r, `El área aproximada de ${o} circular es de ${a} ${u}². ¿Cuánto mide su radio (r)? (usa π ≈ 3.1416)`, m(`<var>r</var> = √${frac(`<var>A</var>`, `π`)} ≈ √${frac(`${a}`, `3.1416`)} = <b>${r} ${u}</b>`), drawCirc(o, "?", u), 0.2)
+        : addP("Círculo", `${u}²`, a, `Calcula el área aproximada de ${o} circular con radio ${r} ${u} (usa π ≈ 3.1416).`, m(`<var>A</var> = π · <var>r</var><sup>2</sup> ≈ 3.1416 × ${r}<sup>2</sup> = <b>${a} ${u}²</b>`), drawCirc(o, r, u), 0.8);
+    });
+    [["un kiosco", 6, 8, 6.9, "m", false], ["una mesa", 6, 10, 8.6, "dm", true], ["un adorno", 5, 12, 8.2, "cm", false], ["una señal", 8, 6, 7.2, "dm", true], ["una plaza", 6, 14, 12.1, "m", true]].forEach(([o, n, l, ap, u, inv]) => {
+      const P = n * l;
+      const a = Number(((P * ap) / 2).toFixed(2));
+      inv
+        ? addP("Polígono reg.", u, ap, `Un espacio para ${o} tiene forma de polígono regular de ${n} lados con perímetro de ${P} ${u} y área de ${a} ${u}². ¿Cuánto mide su apotema (a)?`, m(`<var>a</var> = ${frac(`2 · <var>A</var>`, `<var>P</var>`)} = ${frac(`2 × ${a}`, `${P}`)} = <b>${ap} ${u}</b>`), drawPoly(o, n, l, "?", u), 0.2)
+        : addP("Polígono reg.", `${u}²`, a, `Calcula el área de ${o} con forma de polígono regular de ${n} lados de ${l} ${u} cada uno y apotema de ${ap} ${u}.`, m(`<var>A</var> = ${frac(`<var>P</var> · <var>a</var>`, `2`)} = ${frac(`${P} × ${ap}`, `2`)} = <b>${a} ${u}²</b>`), drawPoly(o, n, l, ap, u), 0.6);
+    });
+    [["un papalote", 12, 8, "dm"], ["un vitral", 16, 10, "cm"], ["una loseta", 20, 14, "cm"], ["un emblema", 10, 6, "dm"], ["una pista", 18, 12, "m"], ["un espejo", 14, 9, "dm"]].forEach(([o, D, d, u]) => {
+      const a = (D * d) / 2;
+      addP("Rombo", `${u}²`, a, `Calcula el área de ${o} con forma de rombo cuyas diagonales miden ${D} ${u} y ${d} ${u}.`, m(`<var>A</var> = ${frac(`<var>D</var> · <var>d</var>`, `2`)} = ${frac(`${D} × ${d}`, `2`)} = <b>${a} ${u}²</b>`), drawRhomb(o, D, d, u));
+    });
+    [["una pizza", 15, "cm"], ["una glorieta", 10, "m"], ["un plato", 12, "cm"], ["una fuente", 4, "m"], ["un reloj", 9, "cm"], ["un tapete", 5, "m"]].forEach(([o, r, u]) => {
+      const a = Number((3.1416 * r * r).toFixed(2));
+      addP("Círculo", `${u}²`, a, `Calcula el área aproximada de ${o} circular con radio ${r} ${u} (usa π ≈ 3.1416).`, m(`<var>A</var> = π · <var>r</var><sup>2</sup> ≈ 3.1416 × ${r}<sup>2</sup> = <b>${a} ${u}²</b>`), drawCirc(o, r, u), 0.8);
+    });
+    [["un kiosco", 6, 8, 6.9, "m"], ["una mesa", 6, 10, 8.6, "dm"], ["un adorno", 5, 12, 8.2, "cm"], ["una señal", 8, 6, 7.2, "dm"], ["una plaza", 6, 14, 12.1, "m"]].forEach(([o, n, l, ap, u]) => {
+      const P = n * l;
+      const a = Number(((P * ap) / 2).toFixed(2));
+      addP("Polígono reg.", `${u}²`, a, `Calcula el área de ${o} con forma de polígono regular de ${n} lados de ${l} ${u} cada uno y apotema de ${ap} ${u}.`, m(`<var>A</var> = ${frac(`<var>P</var> · <var>a</var>`, `2`)} = ${frac(`${P} × ${ap}`, `2`)} = <b>${a} ${u}²</b>`), drawPoly(o, n, l, ap, u), 0.6);
+    });
+
+    function renderProblemFilters() {
+      const cats = ["Todas", "Cuadrado", "Rectángulo", "Triángulo", "Paralelogramo", "Trapecio", "Rombo", "Círculo", "Polígono reg."];
+      const box = document.getElementById("prob-filters");
+      box.innerHTML = "";
+      cats.forEach(c => {
+        const b = document.createElement("button");
+        b.className = "filter-chip" + (state.probFilter === c ? " active" : "");
+        b.textContent = c;
+        b.addEventListener("click", () => {
+          state.probFilter = c;
+          renderProblemFilters();
+          renderProblemList();
+        });
+        box.appendChild(b);
+      });
+    }
+
+    function renderProblemList() {
+      const list = document.getElementById("prob-list");
+      list.innerHTML = "";
+      PROBLEMS.forEach((p, idx) => {
+        if (state.probFilter !== "Todas" && p.fig !== state.probFilter) return;
+        const btn = document.createElement("button");
+        btn.className = "prob-item" + (idx === state.probIndex ? " active" : "") + (state.solved.has(p.id) ? " solved" : "");
+        btn.innerHTML = `<span>#${p.id} · ${p.fig}</span>`;
+        btn.addEventListener("click", () => {
+          state.probIndex = idx;
+          clearInk();
+          renderProblem();
+          renderProblemList();
+          document.getElementById("prob-title").scrollIntoView({ behavior: "smooth", block: "start" });
+        });
+        list.appendChild(btn);
+      });
+      document.getElementById("prob-score").textContent = `${state.solved.size} / ${PROBLEMS.length}`;
+    }
+
+    function renderProblem() {
+      const p = PROBLEMS[state.probIndex];
+      document.getElementById("prob-title").textContent = `Problema ${p.id}`;
+      document.getElementById("prob-badge").textContent = p.fig;
+      document.getElementById("prob-statement").textContent = p.text;
+      document.getElementById("prob-unit").textContent = p.unit;
+      document.getElementById("prob-input").value = "";
+      document.getElementById("prob-feedback").innerHTML = "";
+      const pSvg = document.getElementById("prob-svg");
+      pSvg.innerHTML = "";
+      p.draw(pSvg);
+    }
+
+    document.getElementById("btn-check-prob").addEventListener("click", () => {
+      const p = PROBLEMS[state.probIndex];
+      const val = parseFloat(document.getElementById("prob-input").value);
+      const fb = document.getElementById("prob-feedback");
+      if (isNaN(val)) {
+        fb.innerHTML = `<div class="feedback-box err">Ingresa un número válido para comprobar tu respuesta.</div>`;
+        return;
+      }
+      if (Math.abs(val - p.ans) <= p.tol) {
+        state.solved.add(p.id);
+        fb.innerHTML = `<div class="feedback-box ok"><strong>¡Correcto!</strong> ${p.expl}</div>`;
+        renderProblemList();
+      } else {
+        fb.innerHTML = `<div class="feedback-box err"><strong>Revisa tu cálculo.</strong> Procedimiento: ${p.expl}</div>`;
+      }
+    });
+
+    document.getElementById("btn-next-prob").addEventListener("click", () => {
+      state.probIndex = (state.probIndex + 1) % PROBLEMS.length;
+      clearInk();
+      renderProblem();
+      renderProblemList();
+    });
+
+    /* ---------- NAVEGACIÓN, TEMA Y MODO PROYECTOR ---------- */
+    document.getElementById("tab-demos").addEventListener("click", () => {
+      state.tab = "demos";
+      document.getElementById("tab-demos").classList.add("active");
+      document.getElementById("tab-problems").classList.remove("active");
+      document.getElementById("view-demos").classList.remove("hidden");
+      document.getElementById("view-problems").classList.add("hidden");
+      clearInk();
+    });
+    document.getElementById("tab-problems").addEventListener("click", () => {
+      state.tab = "problems";
+      document.getElementById("tab-problems").classList.add("active");
+      document.getElementById("tab-demos").classList.remove("active");
+      document.getElementById("view-problems").classList.remove("hidden");
+      document.getElementById("view-demos").classList.add("hidden");
+      clearInk();
+    });
+
+    document.getElementById("btn-theme").addEventListener("click", e => {
+      const dark = document.body.classList.toggle("dark-mode");
+      e.currentTarget.textContent = dark ? "☀️ Claro" : "🌙 Oscuro";
+      renderLabCanvas();
+    });
+
+    const plumBar = document.getElementById("plumones-bar");
+    document.getElementById("btn-projector").addEventListener("click", e => {
+      const on = document.body.classList.toggle("projector-mode");
+      e.currentTarget.classList.toggle("active", on);
+      if (on) {
+        if (document.documentElement.requestFullscreen) {
+          document.documentElement.requestFullscreen().catch(() => {});
+        }
+      } else {
+        plumBar.classList.remove("open");
+        setInkTool("select");
+        clearInk();
+        if (document.fullscreenElement && document.exitFullscreen) {
+          document.exitFullscreen().catch(() => {});
+        }
+      }
+      renderLabCanvas();
+    });
+
+    document.getElementById("btn-plumones").addEventListener("click", () => {
+      plumBar.classList.toggle("open");
+      plumBar.classList.remove("collapsed");
+    });
+    document.getElementById("btn-plum-collapse").addEventListener("click", () => plumBar.classList.toggle("collapsed"));
+    document.getElementById("btn-plum-close").addEventListener("click", () => {
+      plumBar.classList.remove("open");
+      setInkTool("select");
+    });
+
+    /* ---------- BARRA FLOTANTE PLUMONES (TINTA ANCLADA AL DOCUMENTO) ---------- */
+    const inkLayer = document.getElementById("ink-layer");
+    const docStage = document.getElementById("document-stage");
+
+    function setInkTool(tool) {
+      state.inkTool = tool;
+      document.querySelectorAll("[data-ink-tool]").forEach(b => b.classList.toggle("active", b.dataset.inkTool === tool));
+      inkLayer.classList.toggle("drawing", tool !== "select");
+    }
+    document.querySelectorAll("[data-ink-tool]").forEach(b => b.addEventListener("click", () => setInkTool(b.dataset.inkTool)));
+    document.querySelectorAll("[data-color]").forEach(b => b.addEventListener("click", () => {
+      document.querySelectorAll("[data-color]").forEach(x => x.classList.remove("active"));
+      b.classList.add("active");
+      state.inkColor = b.dataset.color;
+    }));
+    document.querySelectorAll("[data-size]").forEach(b => b.addEventListener("click", () => {
+      document.querySelectorAll("[data-size]").forEach(x => x.classList.remove("active"));
+      b.classList.add("active");
+      state.inkSize = Number(b.dataset.size);
+    }));
+
+    function clearInk() {
+      state.strokes = [];
+      inkLayer.innerHTML = "";
+    }
+    document.getElementById("btn-ink-clear").addEventListener("click", clearInk);
+    document.getElementById("btn-ink-undo").addEventListener("click", () => {
+      state.strokes.pop();
+      redrawInk();
+    });
+
+    function redrawInk() {
+      inkLayer.innerHTML = "";
+      state.strokes.forEach(s => {
+        if (s.pts.length < 2) return;
+        const d = s.pts.map((p, i) => `${i === 0 ? "M" : "L"} ${p[0]} ${p[1]}`).join(" ");
+        el("path", {
+          d,
+          fill: "none",
+          stroke: s.tool === "highlighter" ? "#facc15" : s.color,
+          "stroke-opacity": s.tool === "highlighter" ? "0.38" : "1",
+          "stroke-width": s.tool === "highlighter" ? s.size * 3.2 : s.size,
+          "stroke-linecap": "round",
+          "stroke-linejoin": "round"
+        }, inkLayer);
+      });
+    }
+
+    let drawingStroke = null;
+    inkLayer.addEventListener("pointerdown", e => {
+      if (state.inkTool === "select") return;
+      const rect = docStage.getBoundingClientRect();
+      const x = e.clientX - rect.left;
+      const y = e.clientY - rect.top;
+      if (state.inkTool === "eraser") {
+        const rad = state.inkSize * 2.5;
+        state.strokes = state.strokes.filter(s => !s.pts.some(p => Math.hypot(p[0] - x, p[1] - y) <= rad));
+        redrawInk();
+        return;
+      }
+      drawingStroke = { tool: state.inkTool, color: state.inkColor, size: state.inkSize, pts: [[x, y]] };
+      state.strokes.push(drawingStroke);
+      inkLayer.setPointerCapture(e.pointerId);
+    });
+    inkLayer.addEventListener("pointermove", e => {
+      if (!drawingStroke) return;
+      const rect = docStage.getBoundingClientRect();
+      drawingStroke.pts.push([e.clientX - rect.left, e.clientY - rect.top]);
+      redrawInk();
+    });
+    inkLayer.addEventListener("pointerup", () => { drawingStroke = null; });
+    inkLayer.addEventListener("pointercancel", () => { drawingStroke = null; });
+
+    // Arrastrar barra Plumones
+    const handle = document.getElementById("plumones-handle");
+    let barDrag = null;
+    handle.addEventListener("pointerdown", e => {
+      if (e.target.closest("button")) return;
+      const r = plumBar.getBoundingClientRect();
+      barDrag = { dx: e.clientX - r.left, dy: e.clientY - r.top };
+      handle.setPointerCapture(e.pointerId);
+    });
+    handle.addEventListener("pointermove", e => {
+      if (!barDrag) return;
+      plumBar.style.left = `${Math.max(6, Math.min(window.innerWidth - 90, e.clientX - barDrag.dx))}px`;
+      plumBar.style.top = `${Math.max(6, Math.min(window.innerHeight - 60, e.clientY - barDrag.dy))}px`;
+      plumBar.style.right = "auto";
+    });
+    handle.addEventListener("pointerup", () => { barDrag = null; });
+
+    // Inicialización
+    selectFigure("cuadrado");
+    renderProblemFilters();
+    renderProblemList();
+    renderProblem();
+  </script>
+</body>
+</html>
